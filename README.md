@@ -66,6 +66,198 @@ Release tags follow the module directory, for example `telegram/bot/v0.1.0`.
 The dialogue example uses in-memory presentation state and does not create a durable
 commercial record. Choose a persistent store for state that must survive restart.
 
+## Roadmap
+
+### Completed
+
+#### Bot API core
+
+- [x] Native Telego routing
+- [x] Synchronous update dispatch
+- [x] Polling offset acknowledgement
+- [x] Authenticated webhook ingress
+- [x] Typed callback codec
+- [x] Generic dialogue engine
+- [x] Atomic session revisions
+- [x] Dialogue session expiry
+- [x] In-memory dialogue store
+- [x] bbolt dialogue store
+- [x] Redis dialogue store
+- [x] Panic recovery middleware
+- [x] Explicit bot runtime
+- [x] Pagination keyboard
+- [x] Selection keyboard
+- [x] Confirmation keyboard
+- [x] Echo bot example
+- [x] Dialogue bot example
+
+#### Repository quality
+
+- [x] Shared store contract tests
+- [x] Standalone module builds
+- [x] Race and fuzz tests
+- [x] API compatibility tests
+- [x] Dependency architecture checks
+- [x] CI quality gates
+- [x] Codecov OIDC uploads
+- [x] Required patch coverage
+- [x] Immutable release tags
+- [x] Protected main branch
+- [x] Pinned development tools
+- [x] Configured local hooks
+- [x] Context and agent documentation
+- [x] Apache-2.0 license
+- [x] Public Go Modules
+- [x] v0.1.0 module releases
+
+### Next
+
+#### Live Bot API tests
+
+- [ ] Polling
+  - [ ] Receive real Telegram updates
+  - [ ] Verify polling offset advancement
+  - [ ] Replay failed updates
+  - [ ] Recover after network timeout
+  - [ ] Cancel in-flight long poll
+- [ ] Webhook
+  - [ ] Register HTTPS webhook
+  - [ ] Reject invalid webhook secrets
+  - [ ] Return 200 after dispatch
+  - [ ] Return 500 on failure
+  - [ ] Replay unacknowledged updates
+  - [ ] Stop webhook listener gracefully
+- [ ] User interactions
+  - [ ] Dispatch native Telego handlers
+  - [ ] Encode and decode callbacks
+  - [ ] Reject malformed callback payloads
+  - [ ] Navigate next/previous pages
+  - [ ] Select and deselect items
+  - [ ] Confirm and cancel actions
+- [ ] Dialogue lifecycle
+  - [ ] Complete multi-step dialogue
+  - [ ] Expire inactive sessions
+  - [ ] Reject conflicting revisions
+  - [ ] Reject stale callbacks
+  - [ ] Recover bbolt after restart
+  - [ ] Reload persisted Redis sessions
+
+#### Reference applications
+
+- [ ] Support bot (local pilot)
+  - [x] Create support forum topics
+  - [x] Forward customer messages
+  - [x] Relay operator replies
+  - [x] Preserve media albums
+  - [x] Persist topic mappings
+  - [x] Deduplicate incoming updates
+  - [x] Resume after restart
+  - [ ] Deploy isolated support bot
+  - [ ] Validate real support updates
+- [ ] NFT Shop
+  - [ ] List available NFTs
+  - [ ] Browse NFT collections
+  - [ ] Show NFT metadata
+  - [ ] Render media previews
+  - [ ] Paginate NFT results
+  - [ ] Reject unavailable items
+  - [ ] Encode product callbacks
+  - [ ] Connect customer wallet
+  - [ ] Verify wallet ownership
+  - [ ] Confirm selected purchase
+  - [ ] Persist order state
+  - [ ] Create payment request
+  - [ ] Verify payment provider events
+  - [ ] Reject duplicate payment events
+  - [ ] Verify NFT delivery
+  - [ ] Display order history
+  - [ ] Run sandbox checkout
+  - [ ] Deploy isolated NFT Shop
+
+#### CLI: `new`
+
+- [ ] Scaffold from reference application
+- [ ] Select template by name
+- [ ] Validate project names
+- [ ] Set Go module path
+- [ ] Pin Go module versions
+- [ ] Generate runtime wiring
+- [ ] Generate `main.go`
+- [ ] Generate `.env.example`
+- [ ] Generate `CONTEXT.md`
+- [ ] Generate `VOCABULARY.md`
+- [ ] Generate `AGENTS.md`
+- [ ] Generate `Dockerfile`
+- [ ] Reject existing target files
+- [ ] Build generated bot
+- [ ] Run generated bot tests
+- [ ] Publish CLI release
+
+### Later
+
+#### MTProto
+
+- [ ] Create `telegram/mtproto` module
+- [ ] Initialize native [gotd/td](https://github.com/gotd/td) client
+- [ ] Configure application credentials
+- [ ] Encode session data
+- [ ] Load persisted sessions
+- [ ] Save updated sessions
+- [ ] Complete authorized login
+- [ ] Handle revoked authorization
+- [ ] Stop client on cancellation
+- [ ] Reconnect after transport failure
+- [ ] Respect flood wait limits
+- [ ] Mock transport failures
+- [ ] Run single-client example
+- [ ] Optional account management
+  - [ ] Persist account authorization
+  - [ ] Replace stored sessions
+  - [ ] Revoke account access
+- [ ] Optional account runtime
+  - [ ] Acquire exclusive session ownership
+  - [ ] Release session ownership
+  - [ ] Coordinate concurrent client operations
+  - [ ] Reauthenticate expired sessions
+  - [ ] Emit connection state changes
+
+#### CLI: `add`, `upgrade`
+
+- [ ] Read versioned template manifests
+- [ ] Load external template sources
+- [ ] Validate template version pins
+- [ ] `noxrail add` command
+  - [ ] Select module by name
+  - [ ] Preview `go.mod` changes
+  - [ ] Preview configuration diff
+  - [ ] List required migration files
+  - [ ] Patch explicit application wiring
+- [ ] `noxrail upgrade` command
+  - [ ] Upgrade selected module version
+  - [ ] Check exported API compatibility
+  - [ ] Preview pending migrations
+  - [ ] Preview dependency changes
+- [ ] Controlled file updates
+  - [ ] Show file diff
+  - [ ] Preserve manually edited files
+  - [ ] Reject conflicting file patches
+  - [ ] Record generated file ownership
+  - [ ] Repeat commands without duplicates
+  - [ ] Test isolated module upgrades
+
+#### Mini App components
+
+- [ ] Verify Telegram initData signature
+- [ ] Reject expired initData
+- [ ] Render paginated product list
+- [ ] Render product details
+- [ ] Render order history
+- [ ] Package reusable UI components
+- [ ] Generate GraphQL client types
+- [ ] Expose HTTP integration endpoints
+- [ ] Build portable container image
+- [ ] Document runtime environment variables
+
 ## License
 
 [Apache License 2.0](LICENSE).
