@@ -132,21 +132,6 @@ commercial record. Choose a persistent store for state that must survive restart
 - [ ] Review repeated application logic
 - [ ] Extract proven shared behavior
 
-#### API stabilization
-
-- [ ] Review usage ergonomics
-- [ ] Review exported API
-- [ ] Review error contracts
-- [ ] Review cancellation contracts
-- [ ] Review resource ownership
-- [ ] Strengthen regression coverage
-- [ ] Verify module independence
-- [ ] Finalize public GoDoc
-- [ ] Update module changelogs
-- [ ] Run release preflight
-- [ ] Publish independent module releases
-- [ ] Verify clean module downloads
-
 #### CLI: `new`
 
 - [ ] Extract verified scaffold
