@@ -70,145 +70,150 @@ commercial record. Choose a persistent store for state that must survive restart
 
 ### Next
 
-#### Live Bot API validation
+#### Live Bot API tests
 
 - [ ] Polling
-  - [ ] Real update ingestion
-  - [ ] Successful prefix acknowledgement
-  - [ ] Failed update replay
-  - [ ] Network timeout recovery
-  - [ ] In-flight cancellation
+  - [ ] Receive real Telegram updates
+  - [ ] Verify polling offset advancement
+  - [ ] Replay failed updates
+  - [ ] Recover after network timeout
+  - [ ] Cancel in-flight long poll
 - [ ] Webhook
-  - [ ] HTTPS deployment
-  - [ ] Secret header verification
-  - [ ] Successful response acknowledgement
-  - [ ] Failed handler redelivery
-  - [ ] Lost acknowledgement recovery
-  - [ ] Graceful shutdown
+  - [ ] Register HTTPS webhook
+  - [ ] Reject invalid webhook secrets
+  - [ ] Return 200 after dispatch
+  - [ ] Return 500 on failure
+  - [ ] Replay unacknowledged updates
+  - [ ] Stop webhook listener gracefully
 - [ ] User interactions
-  - [ ] Native router dispatch
-  - [ ] Typed callback roundtrips
-  - [ ] Invalid callback handling
-  - [ ] Pagination navigation
-  - [ ] Selection flows
-  - [ ] Confirmation flows
+  - [ ] Dispatch native Telego handlers
+  - [ ] Encode and decode callbacks
+  - [ ] Reject malformed callback payloads
+  - [ ] Navigate next/previous pages
+  - [ ] Select and deselect items
+  - [ ] Confirm and cancel actions
 - [ ] Dialogue lifecycle
-  - [ ] Multi-step conversations
-  - [ ] Session expiry
-  - [ ] Concurrent revision conflicts
-  - [ ] Stale callback rejection
-  - [ ] bbolt restart recovery
-  - [ ] Redis session recovery
+  - [ ] Complete multi-step dialogue
+  - [ ] Expire inactive sessions
+  - [ ] Reject conflicting revisions
+  - [ ] Reject stale callbacks
+  - [ ] Recover bbolt after restart
+  - [ ] Reload persisted Redis sessions
 
 #### Reference applications
 
 - [ ] Support bot pilot
-  - [ ] Native message routing
-  - [ ] Forum topic handling
-  - [ ] Album reply handling
-  - [ ] Durable support records
-  - [ ] Duplicate update handling
-  - [ ] Restart recovery
-  - [ ] Isolated deployment verification
+  - [ ] Create support forum topics
+  - [ ] Forward customer messages
+  - [ ] Relay operator replies
+  - [ ] Preserve media albums
+  - [ ] Persist topic mappings
+  - [ ] Deduplicate incoming updates
+  - [ ] Resume after restart
+  - [ ] Deploy isolated support bot
 - [ ] NFT Shop
-  - [ ] NFT catalog
-  - [ ] Collection browsing
-  - [ ] NFT metadata display
-  - [ ] Media previews
-  - [ ] Catalog pagination
-  - [ ] Item availability checks
-  - [ ] Typed product callbacks
-  - [ ] Wallet connection flow
-  - [ ] Wallet ownership verification
-  - [ ] Purchase confirmation
-  - [ ] Persistent order records
-  - [ ] Payment provider integration
-  - [ ] Verified payment events
-  - [ ] Duplicate purchase handling
-  - [ ] NFT delivery verification
-  - [ ] Order status history
-  - [ ] Sandbox transaction tests
-  - [ ] Runnable application example
-- [ ] Review repeated application logic
-- [ ] Extract proven shared behavior
+  - [ ] List available NFTs
+  - [ ] Browse NFT collections
+  - [ ] Show NFT metadata
+  - [ ] Render media previews
+  - [ ] Paginate NFT results
+  - [ ] Reject unavailable items
+  - [ ] Encode product callbacks
+  - [ ] Connect customer wallet
+  - [ ] Verify wallet ownership
+  - [ ] Confirm selected purchase
+  - [ ] Persist order state
+  - [ ] Create payment request
+  - [ ] Verify payment provider events
+  - [ ] Reject duplicate payment events
+  - [ ] Verify NFT delivery
+  - [ ] Display order history
+  - [ ] Run sandbox checkout
+  - [ ] Deploy isolated NFT Shop
 
 #### CLI: `new`
 
-- [ ] Extract verified scaffold
-- [ ] Select reference template
+- [ ] Scaffold from reference application
+- [ ] Select template by name
 - [ ] Validate project names
-- [ ] Configure module paths
-- [ ] Pin dependency versions
-- [ ] Generate explicit Go composition
-- [ ] Generate application entrypoint
-- [ ] Generate environment example
-- [ ] Generate context documentation
-- [ ] Generate agent instructions
-- [ ] Generate deployment configuration
-- [ ] Prevent file overwrites
-- [ ] Test generated applications
+- [ ] Set Go module path
+- [ ] Pin Go module versions
+- [ ] Generate runtime wiring
+- [ ] Generate `main.go`
+- [ ] Generate `.env.example`
+- [ ] Generate `CONTEXT.md`
+- [ ] Generate `VOCABULARY.md`
+- [ ] Generate `AGENTS.md`
+- [ ] Generate `Dockerfile`
+- [ ] Reject existing target files
+- [ ] Build generated bot
+- [ ] Run generated bot tests
 - [ ] Publish CLI release
 
 ### Later
 
 #### MTProto
 
-- [ ] Independent `telegram/mtproto` module
-- [ ] Native [gotd/td](https://github.com/gotd/td) integration
-- [ ] Connection configuration
-- [ ] Session codecs
-- [ ] Session storage contracts
-- [ ] Authorization lifecycle
-- [ ] Graceful client shutdown
-- [ ] Connection recovery
-- [ ] Respect provider limits
-- [ ] Isolated test fixtures
-- [ ] Single-client reference example
+- [ ] Create `telegram/mtproto` module
+- [ ] Initialize native [gotd/td](https://github.com/gotd/td) client
+- [ ] Configure application credentials
+- [ ] Encode session data
+- [ ] Load persisted sessions
+- [ ] Save updated sessions
+- [ ] Complete authorized login
+- [ ] Handle revoked authorization
+- [ ] Stop client on cancellation
+- [ ] Reconnect after transport failure
+- [ ] Respect flood wait limits
+- [ ] Mock transport failures
+- [ ] Run single-client example
 - [ ] Optional account management
-  - [ ] Account authorization state
-  - [ ] Session replacement
-  - [ ] Account access contracts
+  - [ ] Persist account authorization
+  - [ ] Replace stored sessions
+  - [ ] Revoke account access
 - [ ] Optional account runtime
-  - [ ] Single connection ownership
-  - [ ] Concurrent operation coordination
-  - [ ] Authorization recovery
-  - [ ] Explicit lifecycle events
+  - [ ] Acquire exclusive session ownership
+  - [ ] Release session ownership
+  - [ ] Coordinate concurrent client operations
+  - [ ] Reauthenticate expired sessions
+  - [ ] Emit connection state changes
 
-#### CLI: selective generation
+#### CLI: `add`, `upgrade`
 
-- [ ] Versioned template sources
-- [ ] External template support
-- [ ] Verified template versions
+- [ ] Read versioned template manifests
+- [ ] Load external template sources
+- [ ] Validate template version pins
 - [ ] `noxrail add` command
-  - [ ] Select capability
-  - [ ] Plan dependency changes
-  - [ ] Plan configuration changes
-  - [ ] Plan migration additions
-  - [ ] Update explicit composition
+  - [ ] Select module by name
+  - [ ] Preview `go.mod` changes
+  - [ ] Preview configuration diff
+  - [ ] List required migration files
+  - [ ] Patch explicit application wiring
 - [ ] `noxrail upgrade` command
-  - [ ] Select dependency versions
-  - [ ] Check compatibility
-  - [ ] Preview contract changes
-  - [ ] Preview migration changes
-- [ ] Shared change guarantees
-  - [ ] Preview file changes
-  - [ ] Preserve application code
-  - [ ] Detect manual conflicts
-  - [ ] Track generated files
-  - [ ] Repeatable generation
-  - [ ] Test partial upgrades
+  - [ ] Upgrade selected module version
+  - [ ] Check exported API compatibility
+  - [ ] Preview pending migrations
+  - [ ] Preview dependency changes
+- [ ] Controlled file updates
+  - [ ] Show file diff
+  - [ ] Preserve manually edited files
+  - [ ] Reject conflicting file patches
+  - [ ] Record generated file ownership
+  - [ ] Repeat commands without duplicates
+  - [ ] Test isolated module upgrades
 
-#### Demand-driven integrations
+#### Mini App components
 
-- [ ] Validate Mini App reference
-  - [ ] Verify Telegram init data
-  - [ ] Reusable UI kit
-  - [ ] Selective feature packages
-  - [ ] Web GraphQL contracts
-  - [ ] HTTP integration contracts
-- [ ] Portable deployment contract
-- [ ] Extract proven provider integrations
-- [ ] Extract proven application modules
+- [ ] Verify Telegram initData signature
+- [ ] Reject expired initData
+- [ ] Render paginated product list
+- [ ] Render product details
+- [ ] Render order history
+- [ ] Package reusable UI components
+- [ ] Generate GraphQL client types
+- [ ] Expose HTTP integration endpoints
+- [ ] Build portable container image
+- [ ] Document runtime environment variables
 
 ## License
 
