@@ -66,6 +66,26 @@ Release tags follow the module directory, for example `telegram/bot/v0.1.0`.
 The dialogue example uses in-memory presentation state and does not create a durable
 commercial record. Choose a persistent store for state that must survive restart.
 
+## Roadmap
+
+### Next
+
+- [ ] Validate polling and webhook with a real test bot, including update replay,
+  restart, callbacks and dialogue persistence.
+- [ ] Stabilize the public API through a support-bot pilot and a lead-intake reference
+  application; extract reusable behavior from actual usage.
+- [ ] Publish the next independent module releases with updated dependencies and changelogs.
+- [ ] Build `noxrail new` to generate explicit Go application code from a verified template.
+
+### Later
+
+- [ ] Add an independent `telegram/mtproto` module based on [gotd/td](https://github.com/gotd/td)
+  for use cases that require MTProto.
+- [ ] Extend the CLI with selective `add` and `upgrade` commands when real applications
+  establish their requirements.
+- [ ] Extract reusable integration and Mini App components as reference applications
+  demonstrate the need for them.
+
 ## License
 
 [Apache License 2.0](LICENSE).
