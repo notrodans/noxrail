@@ -6,7 +6,7 @@ and the relevant module's `AGENTS.md`, `CONTEXT.md` and `VOCABULARY.md` before c
 
 ## Develop
 
-Go 1.26.12 or newer, [mise](https://mise.jdx.dev/), Git with SHA-256 support, GNU Make,
+Go 1.26.12 or newer, [mise](https://mise.jdx.dev/), Git, GNU Make,
 Bash, jq and redis-server are required. The pinned development tools live in `mise.toml`;
 GitHub Actions use their official pinned actions. Product Go modules have no tooling dependencies.
 
