@@ -2,17 +2,21 @@
 
 ## Design principles (Casey Muratori)
 
-Inspired by [Semantic Compression](https://caseymuratori.com/blog_0015) and
-[Clean Code, Horrible Performance](https://www.computerenhance.com/p/clean-code-horrible-performance).
+Follow [semantic compression](https://caseymuratori.com/blog_0015), not prescriptive
+Clean Code rules. See Muratori's [critique][clean-code-critique] and
+[John Carmack on inlined code][carmack-inlining].
 
-- Solve concrete, working use cases first. Extract shared behavior only when actual
-  use reveals the right abstraction.
-- Prefer direct control flow and concrete types. Do not add indirection, interfaces,
-  or split functions solely to satisfy a design pattern.
-- Make data and operations easy to inspect together. Prefer reducing conceptual
-  complexity over reducing line count or eliminating all duplication.
-- Consider the cost of allocations, copies, network calls and synchronization.
-  Measure performance-sensitive changes; do not optimize speculatively.
+[clean-code-critique]: https://www.computerenhance.com/p/clean-code-horrible-performance
+[carmack-inlining]: https://number-none.com/blow/john_carmack_on_inlined_code
+
+- Solve concrete, working use cases first. Extract shared behavior when actual usage
+  reveals the right abstraction; tolerate temporary duplication rather than guessing.
+- Prefer direct control flow, explicit branches and concrete types. Add an interface,
+  wrapper or layer only when it solves a real problem, not to satisfy a design pattern.
+- Keep related operations, state changes and their ordering visible together. Extract
+  functions when they clarify behavior; do not split code to meet a size rule.
+- Shape data around the operations that use it. Consider allocations, copies, I/O and
+  synchronization costs; measure performance-sensitive changes instead of guessing.
 
 ## Project overview
 
