@@ -68,6 +68,48 @@ commercial record. Choose a persistent store for state that must survive restart
 
 ## Roadmap
 
+### Completed
+
+#### Bot API core
+
+- [x] Native Telego routing
+- [x] Synchronous update dispatch
+- [x] Polling offset acknowledgement
+- [x] Authenticated webhook ingress
+- [x] Typed callback codec
+- [x] Generic dialogue engine
+- [x] Atomic session revisions
+- [x] Dialogue session expiry
+- [x] In-memory dialogue store
+- [x] bbolt dialogue store
+- [x] Redis dialogue store
+- [x] Panic recovery middleware
+- [x] Explicit bot runtime
+- [x] Pagination keyboard
+- [x] Selection keyboard
+- [x] Confirmation keyboard
+- [x] Echo bot example
+- [x] Dialogue bot example
+
+#### Repository quality
+
+- [x] Shared store contract tests
+- [x] Standalone module builds
+- [x] Race and fuzz tests
+- [x] API compatibility tests
+- [x] Dependency architecture checks
+- [x] CI quality gates
+- [x] Codecov OIDC uploads
+- [x] Required patch coverage
+- [x] Immutable release tags
+- [x] Protected main branch
+- [x] Pinned development tools
+- [x] Configured local hooks
+- [x] Context and agent documentation
+- [x] Apache-2.0 license
+- [x] Public Go Modules
+- [x] v0.1.0 module releases
+
 ### Next
 
 #### Live Bot API tests
@@ -102,15 +144,16 @@ commercial record. Choose a persistent store for state that must survive restart
 
 #### Reference applications
 
-- [ ] Support bot pilot
-  - [ ] Create support forum topics
-  - [ ] Forward customer messages
-  - [ ] Relay operator replies
-  - [ ] Preserve media albums
-  - [ ] Persist topic mappings
-  - [ ] Deduplicate incoming updates
-  - [ ] Resume after restart
+- [ ] Support bot (local pilot)
+  - [x] Create support forum topics
+  - [x] Forward customer messages
+  - [x] Relay operator replies
+  - [x] Preserve media albums
+  - [x] Persist topic mappings
+  - [x] Deduplicate incoming updates
+  - [x] Resume after restart
   - [ ] Deploy isolated support bot
+  - [ ] Validate real support updates
 - [ ] NFT Shop
   - [ ] List available NFTs
   - [ ] Browse NFT collections
