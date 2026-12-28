@@ -110,14 +110,24 @@ commercial record. Choose a persistent store for state that must survive restart
   - [ ] Duplicate update handling
   - [ ] Restart recovery
   - [ ] Isolated deployment verification
-- [ ] Lead intake bot
-  - [ ] Command routing
-  - [ ] Multi-step intake dialogue
-  - [ ] Input validation
-  - [ ] Cancellation flow
-  - [ ] Persistent form state
-  - [ ] Idempotent submission
-  - [ ] Operator notification
+- [ ] NFT Shop
+  - [ ] NFT catalog
+  - [ ] Collection browsing
+  - [ ] NFT metadata display
+  - [ ] Media previews
+  - [ ] Catalog pagination
+  - [ ] Item availability checks
+  - [ ] Typed product callbacks
+  - [ ] Wallet connection flow
+  - [ ] Wallet ownership verification
+  - [ ] Purchase confirmation
+  - [ ] Persistent order records
+  - [ ] Payment provider integration
+  - [ ] Verified payment events
+  - [ ] Duplicate purchase handling
+  - [ ] NFT delivery verification
+  - [ ] Order status history
+  - [ ] Sandbox transaction tests
   - [ ] Runnable application example
 - [ ] Review repeated application logic
 - [ ] Extract proven shared behavior
