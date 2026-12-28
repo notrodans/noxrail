@@ -70,21 +70,150 @@ commercial record. Choose a persistent store for state that must survive restart
 
 ### Next
 
-- [ ] Validate polling and webhook with a real test bot, including update replay,
-  restart, callbacks and dialogue persistence.
-- [ ] Stabilize the public API through a support-bot pilot and a lead-intake reference
-  application; extract reusable behavior from actual usage.
-- [ ] Publish the next independent module releases with updated dependencies and changelogs.
-- [ ] Build `noxrail new` to generate explicit Go application code from a verified template.
+#### Live Bot API validation
+
+- [ ] Polling
+  - [ ] Real update ingestion
+  - [ ] Successful prefix acknowledgement
+  - [ ] Failed update replay
+  - [ ] Network timeout recovery
+  - [ ] In-flight cancellation
+- [ ] Webhook
+  - [ ] HTTPS deployment
+  - [ ] Secret header verification
+  - [ ] Successful response acknowledgement
+  - [ ] Failed handler redelivery
+  - [ ] Lost acknowledgement recovery
+  - [ ] Graceful shutdown
+- [ ] User interactions
+  - [ ] Native router dispatch
+  - [ ] Typed callback roundtrips
+  - [ ] Invalid callback handling
+  - [ ] Pagination navigation
+  - [ ] Selection flows
+  - [ ] Confirmation flows
+- [ ] Dialogue lifecycle
+  - [ ] Multi-step conversations
+  - [ ] Session expiry
+  - [ ] Concurrent revision conflicts
+  - [ ] Stale callback rejection
+  - [ ] bbolt restart recovery
+  - [ ] Redis session recovery
+
+#### Reference applications
+
+- [ ] Support bot pilot
+  - [ ] Native message routing
+  - [ ] Forum topic handling
+  - [ ] Album reply handling
+  - [ ] Durable support records
+  - [ ] Duplicate update handling
+  - [ ] Restart recovery
+  - [ ] Isolated deployment verification
+- [ ] Lead intake bot
+  - [ ] Command routing
+  - [ ] Multi-step intake dialogue
+  - [ ] Input validation
+  - [ ] Cancellation flow
+  - [ ] Persistent form state
+  - [ ] Idempotent submission
+  - [ ] Operator notification
+  - [ ] Runnable application example
+- [ ] Review repeated application logic
+- [ ] Extract proven shared behavior
+
+#### API stabilization
+
+- [ ] Review usage ergonomics
+- [ ] Review exported API
+- [ ] Review error contracts
+- [ ] Review cancellation contracts
+- [ ] Review resource ownership
+- [ ] Strengthen regression coverage
+- [ ] Verify module independence
+- [ ] Finalize public GoDoc
+- [ ] Update module changelogs
+- [ ] Run release preflight
+- [ ] Publish independent module releases
+- [ ] Verify clean module downloads
+
+#### CLI: `new`
+
+- [ ] Extract verified scaffold
+- [ ] Select reference template
+- [ ] Validate project names
+- [ ] Configure module paths
+- [ ] Pin dependency versions
+- [ ] Generate explicit Go composition
+- [ ] Generate application entrypoint
+- [ ] Generate environment example
+- [ ] Generate context documentation
+- [ ] Generate agent instructions
+- [ ] Generate deployment configuration
+- [ ] Prevent file overwrites
+- [ ] Test generated applications
+- [ ] Publish CLI release
 
 ### Later
 
-- [ ] Add an independent `telegram/mtproto` module based on [gotd/td](https://github.com/gotd/td)
-  for use cases that require MTProto.
-- [ ] Extend the CLI with selective `add` and `upgrade` commands when real applications
-  establish their requirements.
-- [ ] Extract reusable integration and Mini App components as reference applications
-  demonstrate the need for them.
+#### MTProto
+
+- [ ] Independent `telegram/mtproto` module
+- [ ] Native [gotd/td](https://github.com/gotd/td) integration
+- [ ] Connection configuration
+- [ ] Session codecs
+- [ ] Session storage contracts
+- [ ] Authorization lifecycle
+- [ ] Graceful client shutdown
+- [ ] Connection recovery
+- [ ] Respect provider limits
+- [ ] Isolated test fixtures
+- [ ] Single-client reference example
+- [ ] Optional account management
+  - [ ] Account authorization state
+  - [ ] Session replacement
+  - [ ] Account access contracts
+- [ ] Optional account runtime
+  - [ ] Single connection ownership
+  - [ ] Concurrent operation coordination
+  - [ ] Authorization recovery
+  - [ ] Explicit lifecycle events
+
+#### CLI: selective generation
+
+- [ ] Versioned template sources
+- [ ] External template support
+- [ ] Verified template versions
+- [ ] `noxrail add` command
+  - [ ] Select capability
+  - [ ] Plan dependency changes
+  - [ ] Plan configuration changes
+  - [ ] Plan migration additions
+  - [ ] Update explicit composition
+- [ ] `noxrail upgrade` command
+  - [ ] Select dependency versions
+  - [ ] Check compatibility
+  - [ ] Preview contract changes
+  - [ ] Preview migration changes
+- [ ] Shared change guarantees
+  - [ ] Preview file changes
+  - [ ] Preserve application code
+  - [ ] Detect manual conflicts
+  - [ ] Track generated files
+  - [ ] Repeatable generation
+  - [ ] Test partial upgrades
+
+#### Demand-driven integrations
+
+- [ ] Validate Mini App reference
+  - [ ] Verify Telegram init data
+  - [ ] Reusable UI kit
+  - [ ] Selective feature packages
+  - [ ] Web GraphQL contracts
+  - [ ] HTTP integration contracts
+- [ ] Portable deployment contract
+- [ ] Extract proven provider integrations
+- [ ] Extract proven application modules
 
 ## License
 
