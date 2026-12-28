@@ -1,13 +1,13 @@
 # Agent instructions
 
-## Design principles (Casey Muratori)
+## Design principles
 
 Follow [semantic compression](https://caseymuratori.com/blog_0015), not prescriptive
-Clean Code rules. See Muratori's [critique][clean-code-critique] and
-[John Carmack on inlined code][carmack-inlining].
+Clean Code rules. See [Clean Code, Horrible Performance][clean-code-critique] and
+[On inlined code][inlined-code].
 
 [clean-code-critique]: https://www.computerenhance.com/p/clean-code-horrible-performance
-[carmack-inlining]: https://number-none.com/blow/john_carmack_on_inlined_code
+[inlined-code]: https://number-none.com/blow/john_carmack_on_inlined_code
 
 - Solve concrete, working use cases first. Extract shared behavior when actual usage
   reveals the right abstraction; tolerate temporary duplication rather than guessing.
