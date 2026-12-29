@@ -28,6 +28,24 @@ are exposed to an application OnError observer; default logging includes update 
 and error type only. Replayed updates require application-level idempotency; external
 side effects cannot be made exactly-once by HTTP acknowledgement.
 
+## Outgoing transport
+
+Use the optional `transport.New(transport.Options{Client: httpClient})` with
+`telego.WithAPICaller(caller)` for strict HTTP Bot API calls. The caller copies
+the HTTP client configuration, disables redirects, supports native JSON and
+streamed multipart data, and bounds response size (eight MiB by default).
+The caller accepts a successful HTTP response only with `ok:true` and a non-null
+result. A 4xx response with `ok:false` and matching API error code preserves
+native Telego error information, including rate-limit and migration parameters.
+Other HTTP statuses, inconsistent envelopes and incomplete responses return
+ordinary errors. Transport errors omit credential-bearing URLs; native API
+descriptions redact the bot token. Use a request context or HTTP client timeout
+appropriate to each operation. Keep Telego debug logs disabled in production.
+
+The caller does not retry outgoing operations or validate method-specific
+receipts. Custom HTTP transports must not add retries; applications own
+idempotency, external effect reconciliation and retry policy.
+
 ## Callbacks and UI
 
 A codec explicitly encodes/decodes typed Go data in a prefix namespace. The complete

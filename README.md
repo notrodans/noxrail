@@ -54,7 +54,7 @@ the bot has no outgoing webhook configured.
 ## Modules
 
 - [telegram/bot](telegram/bot/CONTEXT.md): native routing, polling/webhook,
-  typed callbacks, dialogue engine, middleware, UI and examples.
+  typed callbacks, dialogue engine, middleware, optional strict caller, UI and examples.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
 
@@ -76,6 +76,7 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Synchronous update dispatch
 - [x] Polling offset acknowledgement
 - [x] Telegram rate limit delay
+- [x] Strict Bot API caller
 - [x] Authenticated webhook ingress
 - [x] Typed callback codec
 - [x] Generic dialogue engine
