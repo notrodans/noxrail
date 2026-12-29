@@ -5,17 +5,17 @@ and provides synchronous update ingress, typed interaction helpers and optional 
 
 ## Install
 
-Use Go 1.26.12 or newer:
+Use the Go version in [telegram/bot/go.mod](telegram/bot/go.mod) or newer:
 
 ```sh
-go get github.com/notrodans/noxrail/telegram/bot@v0.1.0
+go get github.com/notrodans/noxrail/telegram/bot@latest
 ```
 
 Optional persistence adapters are independent modules:
 
 ```sh
-go get github.com/notrodans/noxrail/telegram/store/bbolt@v0.1.0
-go get github.com/notrodans/noxrail/telegram/store/redis@v0.1.0
+go get github.com/notrodans/noxrail/telegram/store/bbolt@latest
+go get github.com/notrodans/noxrail/telegram/store/redis@latest
 ```
 
 ## Develop
@@ -61,7 +61,7 @@ the bot has no outgoing webhook configured.
 The repository's `go.work` resolves the local modules together. Each module has
 its own `go.mod` and independently versioned Git tags. Test a module outside the
 workspace with `GOWORK=off go test -mod=readonly ./...` from its directory.
-Release tags follow the module directory, for example `telegram/bot/v0.1.0`.
+Release tags follow `<module-directory>/<version>`. See [releases](https://github.com/notrodans/noxrail/releases).
 
 The dialogue example uses in-memory presentation state and does not create a durable
 commercial record. Choose a persistent store for state that must survive restart.
@@ -111,7 +111,7 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Context and agent documentation
 - [x] Apache-2.0 license
 - [x] Public Go Modules
-- [x] v0.1.0 module releases
+- [x] Published module releases
 
 ### Next
 
