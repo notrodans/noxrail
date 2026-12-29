@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preserve safe socket, syscall and DNS error causes in HTTP transport diagnostics.
 - Add an optional strict HTTP caller with bounded responses and streamed uploads.
 - Respect Telegram retry-after in polling; expose a native error delay helper.
 - Require Go 1.26.12 to include standard-library security fixes.
