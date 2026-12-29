@@ -16,6 +16,8 @@ Optional persistence adapters are independent modules:
 ```sh
 go get github.com/notrodans/noxrail/telegram/store/bbolt@latest
 go get github.com/notrodans/noxrail/telegram/store/redis@latest
+go get github.com/notrodans/noxrail/telegram/store/postgres@latest
+go get github.com/notrodans/noxrail/telegram/store/sqlite@latest
 ```
 
 ## Quick start
@@ -110,9 +112,7 @@ the bot has no outgoing webhook configured.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
 - [telegram/store/postgres](telegram/store/postgres/CONTEXT.md): optional SQL dialogue state.
-  Unreleased.
 - [telegram/store/sqlite](telegram/store/sqlite/CONTEXT.md): optional local SQL dialogue state.
-  Unreleased.
 
 The repository's `go.work` resolves the local modules together. Each module has
 its own `go.mod` and independently versioned Git tags. Test a module outside the
