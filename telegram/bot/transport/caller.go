@@ -47,7 +47,7 @@ func New(opts Options) (*Caller, error) {
 		opts.MaxResponseBytes = defaultMaxResponseBytes
 	}
 	if opts.MaxResponseBytes < 0 || opts.MaxResponseBytes == math.MaxInt64 {
-		return nil, errors.New("transport: invalid response limit")
+		return nil, &failure{message: "transport: invalid response limit"}
 	}
 	caller := &Caller{maxResponseBytes: opts.MaxResponseBytes}
 	if opts.Client != nil {
@@ -65,23 +65,23 @@ func New(opts Options) (*Caller, error) {
 // not retry requests or interpret method-specific results.
 func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.RequestData) (*telegoapi.Response, error) {
 	if c == nil || c.maxResponseBytes <= 0 {
-		return nil, errors.New("transport: caller must be constructed with New")
+		return nil, &failure{message: "transport: caller must be constructed with New"}
 	}
 	var body io.Reader
 	switch {
 	case data == nil:
-		return nil, errors.New("transport: missing request data")
+		return nil, &failure{message: "transport: missing request data"}
 	case data.BodyRaw != nil:
 		body = bytes.NewReader(data.BodyRaw)
 	case data.BodyStream != nil:
 		body = data.BodyStream
 	default:
-		return nil, errors.New("transport: missing request body")
+		return nil, &failure{message: "transport: missing request body"}
 	}
 
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, body)
 	if err != nil {
-		return nil, errors.New("transport: invalid request")
+		return nil, &failure{message: "transport: invalid request"}
 	}
 	request.Header.Set(telegoapi.ContentTypeHeader, data.ContentType)
 	// Do not give net/http a replayable body for outgoing effects.
@@ -97,7 +97,7 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 	success := status >= 200 && status < 300
 	rejection := status >= 400 && status < 500
 	if !success && !rejection {
-		return nil, fmt.Errorf("transport: unexpected HTTP status %d", status)
+		return nil, &failure{message: fmt.Sprintf("transport: unexpected HTTP status %d", status)}
 	}
 
 	raw, err := io.ReadAll(io.LimitReader(response.Body, c.maxResponseBytes+1))
@@ -105,7 +105,7 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 		return nil, ioError("read response", request.URL, err)
 	}
 	if int64(len(raw)) > c.maxResponseBytes {
-		return nil, errors.New("transport: response exceeds size limit")
+		return nil, &failure{message: "transport: response exceeds size limit"}
 	}
 	// The native bool cannot distinguish an explicit false from a missing ok.
 	var envelope struct {
@@ -113,7 +113,7 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 		OK *bool `json:"ok"`
 	}
 	if err := json.Unmarshal(raw, &envelope); err != nil || envelope.OK == nil {
-		return nil, fmt.Errorf("transport: invalid Bot API envelope (HTTP %d)", status)
+		return nil, &failure{message: fmt.Sprintf("transport: invalid Bot API envelope (HTTP %d)", status)}
 	}
 	envelope.Ok = *envelope.OK
 	result := bytes.TrimSpace(envelope.Result)
@@ -129,18 +129,18 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 		envelope.Description = redactToken(request.URL, envelope.Description)
 		return &envelope.Response, nil
 	}
-	return nil, fmt.Errorf("transport: inconsistent Bot API envelope (HTTP %d)", status)
+	return nil, &failure{message: fmt.Sprintf("transport: inconsistent Bot API envelope (HTTP %d)", status)}
 }
 
-// ioFailure retains a recognised socket cause while formatting only its
-// safe diagnostic. It does not classify the outcome of an API operation.
-type ioFailure struct {
+// failure carries only locally constructed diagnostic text and, where safe,
+// native cause evidence. It does not classify an API operation outcome.
+type failure struct {
 	message string
 	cause   error
 }
 
-func (e *ioFailure) Error() string { return e.message }
-func (e *ioFailure) Unwrap() error { return e.cause }
+func (e *failure) Error() string { return e.message }
+func (e *failure) Unwrap() error { return e.cause }
 
 // ioError excludes the token-bearing URL wrapper and arbitrary transport
 // descriptions. It retains standard cancellation, socket and DNS evidence
@@ -148,7 +148,7 @@ func (e *ioFailure) Unwrap() error { return e.cause }
 func ioError(operation string, endpoint *url.URL, err error) error {
 	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, io.ErrUnexpectedEOF, io.EOF, os.ErrDeadlineExceeded} {
 		if errors.Is(err, cause) {
-			return fmt.Errorf("transport: %s: %w", operation, cause)
+			return &failure{message: "transport: " + operation + ": " + cause.Error(), cause: cause}
 		}
 	}
 	var urlErr *url.Error
@@ -165,10 +165,10 @@ func ioError(operation string, endpoint *url.URL, err error) error {
 		// not contain the credential (custom transports may reflect it).
 		text := err.Error()
 		if redactToken(endpoint, text) == text {
-			return &ioFailure{message: "transport: " + operation + ": " + detail, cause: err}
+			return &failure{message: "transport: " + operation + ": " + detail, cause: err}
 		}
 	}
-	return fmt.Errorf("transport: %s failed (%T)", operation, err)
+	return &failure{message: fmt.Sprintf("transport: %s failed (%T)", operation, err)}
 }
 
 // socketDiagnostic uses standard errno messages and DNS flags rather than

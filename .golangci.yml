@@ -35,7 +35,7 @@ linters:
         bot:
           list-mode: strict
           files: ["**/telegram/bot/**"]
-          allow: ["$gostd", "github.com/mymmrac/telego", "github.com/notrodans/noxrail/telegram/bot/"]
+          allow: ["$gostd", "github.com/mymmrac/telego", "github.com/notrodans/noxrail/telegram/bot$", "github.com/notrodans/noxrail/telegram/bot/"]
         dialogue-core:
           list-mode: strict
           files: ["**/telegram/bot/dialogue/*.go", "!$test"]

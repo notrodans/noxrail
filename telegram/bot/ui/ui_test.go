@@ -1,6 +1,7 @@
 package ui_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/notrodans/noxrail/telegram/bot/callback"
@@ -22,6 +23,10 @@ func TestComponents(t *testing.T) {
 	keys, err = ui.Pagination(0, 1, c)
 	if err != nil || len(keys.InlineKeyboard) != 0 {
 		t.Fatal(keys, err)
+	}
+	wire, err := json.Marshal(keys)
+	if err != nil || string(wire) != `{"inline_keyboard":[]}` {
+		t.Fatal(string(wire), err)
 	}
 	keys, err = ui.Selection([]ui.Choice[int]{{Text: "first", Value: 1, Selected: true}}, c)
 	if err != nil || keys.InlineKeyboard[0][0].Text != "✓ first" {

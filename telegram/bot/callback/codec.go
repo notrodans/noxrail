@@ -28,6 +28,8 @@ type Codec[T any] struct {
 }
 
 // New creates a codec for a non-empty namespace and explicit encoding functions.
+// These functions only serialize and parse data; keep business validation and I/O
+// in the handler.
 func New[T any](prefix string, encode func(T) (string, error), decode func(string) (T, error)) (Codec[T], error) {
 	if !prefixPattern.MatchString(prefix) || len(prefix)+1 > MaxBytes || encode == nil || decode == nil {
 		return Codec[T]{}, errors.New("callback: invalid codec configuration")
@@ -105,4 +107,26 @@ func (c Codec[T]) Handler(fn func(*telegohandler.Context, telego.CallbackQuery, 
 // Int encodes integer values in base 10.
 func Int(prefix string) (Codec[int], error) {
 	return New(prefix, func(v int) (string, error) { return strconv.Itoa(v), nil }, strconv.Atoi)
+}
+
+// Int64 encodes signed 64-bit integer values in base 10, independent of the
+// target architecture's int width.
+func Int64(prefix string) (Codec[int64], error) {
+	return New(prefix, func(v int64) (string, error) { return strconv.FormatInt(v, 10), nil }, func(s string) (int64, error) {
+		return strconv.ParseInt(s, 10, 64)
+	})
+}
+
+// Register installs a typed callback on the native router during startup.
+// Malformed payloads in the codec's namespace are consumed without invoking fn;
+// errors from fn still propagate. It makes no outgoing Telegram calls. Use
+// Handler for explicit invalid-input feedback or a different rejection policy.
+// As with native routes, register before less specific matching handlers.
+func (c Codec[T]) Register(group *telegohandler.HandlerGroup, fn func(*telegohandler.Context, telego.CallbackQuery, T) error, predicates ...telegohandler.Predicate) {
+	if c.decode == nil {
+		panic("callback: uninitialized codec")
+	}
+	group.HandleCallbackQuery(c.Handler(fn, func(*telegohandler.Context, telego.CallbackQuery, error) error {
+		return nil
+	}), append([]telegohandler.Predicate{c.Predicate()}, predicates...)...)
 }

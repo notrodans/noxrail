@@ -4,14 +4,13 @@ import (
 	"context"
 	"flag"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/mymmrac/telego"
 	"github.com/mymmrac/telego/telegohandler"
+	"github.com/notrodans/noxrail/telegram/bot"
 	"github.com/notrodans/noxrail/telegram/bot/ingress/webhook"
 	"github.com/notrodans/noxrail/telegram/bot/middleware"
 	botruntime "github.com/notrodans/noxrail/telegram/bot/runtime"
@@ -24,7 +23,7 @@ func main() {
 	flag.Parse()
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	bot, err := telego.NewBot(os.Getenv("TELEGRAM_TOKEN"), telego.WithHTTPClient(&http.Client{Timeout: 45 * time.Second}), telego.WithDiscardLogger())
+	bot, err := bot.New(os.Getenv("TELEGRAM_TOKEN"))
 	if err != nil {
 		log.Fatal(err)
 	}

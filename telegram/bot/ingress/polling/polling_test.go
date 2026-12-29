@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -231,4 +232,84 @@ func TestRunCancelsProviderDelay(t *testing.T) {
 			t.Fatalf("err=%v calls=%d elapsed=%s", err, calls, time.Since(start))
 		}
 	})
+}
+
+func TestFetchPreservesNativeParamsAndDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		for _, timeout := range []int{0, 2, 30} {
+			params := telego.GetUpdatesParams{
+				Offset: 42, Timeout: timeout, Limit: 50,
+				AllowedUpdates: []string{"message", "callback_query"},
+			}
+			want := []telego.Update{{UpdateID: 42}, {UpdateID: 43}}
+			calls := 0
+			got, err := Fetch(t.Context(), clientFunc(func(ctx context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
+				calls++
+				if !reflect.DeepEqual(*p, params) {
+					t.Fatalf("params=%+v want=%+v", *p, params)
+				}
+				deadline, ok := ctx.Deadline()
+				if !ok || time.Until(deadline) != time.Duration(timeout)*time.Second+10*time.Second {
+					t.Fatalf("deadline=%v ok=%v", deadline, ok)
+				}
+				return want, nil
+			}), params)
+			if err != nil || calls != 1 || !reflect.DeepEqual(got, want) {
+				t.Fatalf("page=%v calls=%d err=%v", got, calls, err)
+			}
+		}
+	})
+}
+
+func TestFetchRespectsEarlierDeadlineWithoutRetry(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+		defer cancel()
+		calls := 0
+		page, err := Fetch(ctx, clientFunc(func(ctx context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
+			calls++
+			if p.Offset != 7 {
+				t.Fatal(p.Offset)
+			}
+			<-ctx.Done()
+			return nil, ctx.Err()
+		}), telego.GetUpdatesParams{Offset: 7, Timeout: 30})
+		if page != nil || calls != 1 || !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatal(page, calls, err)
+		}
+	})
+}
+
+func TestFetchReturnsClientErrorUnchanged(t *testing.T) {
+	failure := rateLimit(60)
+	calls := 0
+	batch, err := Fetch(t.Context(), clientFunc(func(_ context.Context, _ *telego.GetUpdatesParams) ([]telego.Update, error) {
+		calls++
+		return nil, failure
+	}), telego.GetUpdatesParams{})
+	//nolint:errorlint // The client error must be returned without wrapping.
+	if batch != nil || calls != 1 || err != failure {
+		t.Fatal(batch, calls, err)
+	}
+}
+
+func TestFetchRejectsInvalidParamsBeforeRequest(t *testing.T) {
+	client := clientFunc(func(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error) {
+		t.Fatal("invalid fetch reached client")
+		return nil, nil
+	})
+	params := []telego.GetUpdatesParams{
+		{Offset: -1}, {Timeout: -1}, {Limit: -1}, {Limit: 101},
+	}
+	if int64(math.MaxInt) > maxTimeoutSeconds {
+		params = append(params, telego.GetUpdatesParams{Timeout: math.MaxInt})
+	}
+	for _, p := range params {
+		if _, err := Fetch(t.Context(), client, p); err == nil {
+			t.Fatalf("accepted %+v", p)
+		}
+	}
+	if _, err := Fetch(t.Context(), nil, telego.GetUpdatesParams{}); err == nil {
+		t.Fatal("accepted nil client")
+	}
 }
