@@ -44,7 +44,12 @@ func TestScreenNativeWireAndReceipt(t *testing.T) {
 		t.Fatal(id, err)
 	}
 	target.MessageID = id
-	screen.Text, screen.Entities, screen.Keyboard = "Closed", nil, telego.InlineKeyboardMarkup{}
+	screen.Text, screen.Entities = "Still open", nil
+	id, err = screen.Show(t.Context(), bot, target)
+	if err != nil || id != 73 {
+		t.Fatal(id, err)
+	}
+	screen.Text, screen.Keyboard = "Closed", telego.InlineKeyboardMarkup{}
 	id, err = screen.Show(t.Context(), bot, target)
 	if err != nil || id != 73 {
 		t.Fatal(id, err)
@@ -52,12 +57,13 @@ func TestScreenNativeWireAndReceipt(t *testing.T) {
 	if screen.Keyboard.InlineKeyboard != nil {
 		t.Fatal("Show mutated the screen")
 	}
-	if !reflect.DeepEqual(calls, []string{"sendMessage", "editMessageText"}) {
+	if !reflect.DeepEqual(calls, []string{"sendMessage", "editMessageText", "editMessageText"}) {
 		t.Fatal(calls)
 	}
 	wantSend := `{"chat_id":-100111,"message_thread_id":101,"text":"Ticket","entities":[{"type":"bold","offset":0,"length":6}],"link_preview_options":{"is_disabled":true},"reply_markup":{"inline_keyboard":[[{"text":"Close","callback_data":"close:42"}]]}}`
+	wantEditWithKeyboard := `{"chat_id":-100111,"message_id":73,"text":"Still open","link_preview_options":{"is_disabled":true},"reply_markup":{"inline_keyboard":[[{"text":"Close","callback_data":"close:42"}]]}}`
 	wantEdit := `{"chat_id":-100111,"message_id":73,"text":"Closed","link_preview_options":{"is_disabled":true},"reply_markup":{"inline_keyboard":[]}}`
-	for i, raw := range []string{wantSend, wantEdit} {
+	for i, raw := range []string{wantSend, wantEditWithKeyboard, wantEdit} {
 		var want map[string]any
 		if err := json.Unmarshal([]byte(raw), &want); err != nil {
 			t.Fatal(err)
@@ -77,6 +83,8 @@ func TestScreenErrorsNeverTriggerFallback(t *testing.T) {
 		apiCode   int
 	}{
 		{"missing send receipt", 0, 200, `{"ok":true,"result":{"message_id":0}}`, 0},
+		{"send rate limited", 0, 429, `{"ok":false,"error_code":429,"parameters":{"retry_after":7}}`, 429},
+		{"lost send response", 0, 200, `{"ok":true`, 0},
 		{"wrong edit receipt", 73, 200, `{"ok":true,"result":{"message_id":74}}`, 0},
 		{"inline receipt", 73, 200, `{"ok":true,"result":true}`, 0},
 		{"unchanged", 73, 400, `{"ok":false,"error_code":400,"description":"Bad Request: message is not modified"}`, 400},
