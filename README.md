@@ -57,7 +57,38 @@ The examples make real Telegram requests when run with a real token.
 ```sh
 go run ./telegram/bot/examples/echo -mode polling
 go run ./telegram/bot/examples/dialogue -mode polling
+go run ./telegram/bot/examples/faq
+go run ./telegram/bot/examples/dice
+go run ./telegram/bot/examples/media-group
+go run ./telegram/bot/examples/inline-search
 ```
+
+Examples cover scenarios inspired by
+[telega-gleam](https://github.com/bondiano/telega-gleam/tree/master/examples).
+Each uses native Go handlers and the Telegram Bot API:
+
+- [Echo](telegram/bot/examples/echo): polling and webhook ingress.
+- [Dialogue](telegram/bot/examples/dialogue): typed session and stale buttons.
+- [FAQ](telegram/bot/examples/faq): localization, menus, pagination and middleware.
+- [Dice](telegram/bot/examples/dice): commands, start payloads and optional menu sync.
+- [Media group](telegram/bot/examples/media-group): one photo or an album from HTTPS URLs.
+- [Inline search](telegram/bot/examples/inline-search): paginated phrasebook results.
+
+Use `-sync-commands` with FAQ or Dice to publish command menus explicitly.
+Enable inline mode in BotFather before running Inline search. Tests use scripted
+HTTP Bot API fixtures instead of real Telegram credentials.
+
+Use the pinned [Air](https://github.com/air-verse/air) profile with a dedicated
+development bot. Run one dev watcher at a time:
+
+```sh
+mise run dev      # Echo
+mise run dev faq  # Select another example
+```
+
+Air watches bot source and Go module/workspace files. It restarts only the selected
+example and allows the default shutdown budget before forced termination.
+Use `mise run dev --help` for available examples.
 
 The examples use the native Telego HTTP caller with a standard context-aware HTTP client.
 Start only one ingress per bot. For webhook mode, configure a publicly accessible HTTPS
@@ -74,9 +105,14 @@ the bot has no outgoing webhook configured.
 ## Modules
 
 - [telegram/bot](telegram/bot/CONTEXT.md): native routing, polling/webhook,
-  typed callbacks, dialogue engine, middleware, optional strict caller, UI and examples.
+  commands, localization, typed callbacks, dialogue engine, middleware, diagnostics,
+  UI, albums, Mini App authentication and test fixtures.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
+- [telegram/store/postgres](telegram/store/postgres/CONTEXT.md): optional SQL dialogue state.
+  Unreleased.
+- [telegram/store/sqlite](telegram/store/sqlite/CONTEXT.md): optional local SQL dialogue state.
+  Unreleased.
 
 The repository's `go.work` resolves the local modules together. Each module has
 its own `go.mod` and independently versioned Git tags. Test a module outside the
@@ -113,6 +149,39 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Confirmation keyboard
 - [x] Echo bot example
 - [x] Dialogue bot example
+
+#### Telegram toolbox
+
+- [x] Native bot bootstrap
+- [x] Typed callback registration
+- [x] Stateless text screens
+- [x] Stateless media screens
+- [x] Bounded polling fetch
+- [x] Safe error diagnostics
+- [x] Graceful runtime shutdown
+- [x] Local readiness indicator
+- [x] Explicit command definitions
+- [x] Scoped command synchronization
+- [x] Translated command menus
+- [x] Locale fallback catalogs
+- [x] Access guard middleware
+- [x] Bounded inbound throttling
+- [x] Update telemetry middleware
+- [x] Optional trace propagation
+- [x] Dynamic list pagination
+- [x] Native multiselect rendering
+- [x] Stateless calendar grid
+- [x] Bounded album buffering
+- [x] Mini App authentication
+- [x] Verify launch freshness
+- [x] Scripted Bot API fixture
+- [x] Record native requests
+- [x] Inject transport failures
+- [x] PostgreSQL dialogue store
+- [x] SQLite dialogue store
+- [x] SQL transaction integration
+- [x] Local live reload
+- [x] Localized FAQ example
 
 #### Repository quality
 

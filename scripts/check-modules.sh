@@ -5,6 +5,14 @@ root=$PWD
 modules=$(scripts/modules.sh)
 mode=${1:?verify, lint, test, race, build or vuln expected}
 case "$mode" in test|race) command -v redis-server >/dev/null || { echo 'redis-server is required for the Redis contract tests' >&2; exit 1; } ;; esac
+case "$mode" in
+    test|race)
+        if ! command -v initdb >/dev/null && ! { command -v pg_config >/dev/null && [[ -x "$(pg_config --bindir)/initdb" ]]; }; then
+            echo 'PostgreSQL server binaries are required for isolated SQL contract tests' >&2
+            exit 1
+        fi
+        ;;
+esac
 while IFS= read -r dir; do
     (
         cd "$dir"
@@ -22,7 +30,7 @@ while IFS= read -r dir; do
                 mkdir -p "$root/.tools/coverage"
                 # Instrument production packages across package-level tests; neither
                 # example executables nor the test-only contract harness inflate totals.
-                coverpkg=$(GOWORK="$root/go.work" go list -mod=readonly -f '{{if ne .Name "main"}}{{.ImportPath}}{{end}}' ./... | awk 'NF && !/\/dialogue\/storetest(\/|$)/' | paste -sd, -)
+                coverpkg=$(GOWORK="$root/go.work" go list -mod=readonly -f '{{if ne .Name "main"}}{{.ImportPath}}{{end}}' ./... | awk 'NF && !/\/dialogue\/storetest(\/|$)/ && !/\/testkit(\/|$)/' | paste -sd, -)
                 [[ -n "$coverpkg" ]] || { echo "No production packages in $dir" >&2; exit 1; }
                 GOWORK="$root/go.work" go test -mod=readonly -count=1 -covermode=atomic -coverpkg="$coverpkg" -coverprofile="$root/.tools/coverage/${dir//\//-}.cover.out" ./...
                 ;;

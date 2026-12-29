@@ -7,8 +7,11 @@ and the relevant module's `AGENTS.md`, `CONTEXT.md` and `VOCABULARY.md` before c
 ## Develop
 
 Go 1.26.12 or newer, [mise](https://mise.jdx.dev/), Git, GNU Make,
-Bash, jq and redis-server are required. The pinned development tools live in `mise.toml`;
+Bash, jq, redis-server and PostgreSQL server binaries are required.
+The pinned development tools live in `mise.toml`;
 GitHub Actions use their official pinned actions. Product Go modules have no tooling dependencies.
+The official govulncheck action installs the latest scanner; local checks use the
+version pinned in `mise.toml`. Both use the live Go vulnerability database.
 
 ```sh
 mise install
@@ -16,8 +19,10 @@ mise run hooks
 mise run check
 ```
 
-The `hk.pkl` hooks run fast staged-file checks before commit and whole-project Go checks
-before push. Hooks are optional; protected GitHub checks enforce the same contracts.
+The `hk.pkl` hooks check staged files before commit and module contracts before push.
+Use the explicit fix task to rewrite formatting. Hooks are optional; protected GitHub
+checks enforce the full gates. `.github/arbitre.yaml` mirrors the required workflow
+jobs; Codecov reports its required patch status separately.
 Use `mise run fix` for explicit formatting. `make check` can also run with the pinned tools
 on PATH.
 
@@ -32,7 +37,7 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
   an observable scenario and its acceptance evidence. Prefer a regression test
   for a fix and a runnable example for a new public API.
 - Keep unrelated packages independent. The bot module must not depend (even
-  transitively) on bbolt, go-redis, MTProto or applications. Store adapters depend
+  transitively) on bbolt, go-redis, SQL drivers, MTProto or applications. Store adapters depend
   on the `dialogue.Store` contract; the shared `storetest` suite is test-only.
   Add a new module to `go.work`, specify its dependency policy, and include it
   in the lint, vulnerability and coverage Actions.

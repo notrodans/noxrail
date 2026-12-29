@@ -9,6 +9,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   vulnerabilities:
     name: vulnerabilities
@@ -44,6 +47,22 @@ jobs:
           check-latest: false
           cache-dependency-path: '**/go.sum'
           work-dir: telegram/store/redis
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: telegram/store/postgres
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: telegram/store/sqlite
   fuzz:
     name: fuzz
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

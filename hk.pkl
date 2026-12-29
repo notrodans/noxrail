@@ -1,10 +1,10 @@
-amends "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Config.pkl"
-import "package://github.com/jdx/hk/releases/download/v2.19.0/hk@2.19.0#/Builtins.pkl"
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
 
 local fast = new Mapping<String, Step> {
     ["gofmt"] {
         glob = List("**/*.go")
-        check = "test -z \"$(gofmt -l {{ files }})\""
+        check = "formatted=$(gofmt -l {{ files }}) && test -z \"$formatted\""
     }
     ["rumdl"] = Builtins.rumdl
     ["typos"] = Builtins.typos
@@ -13,7 +13,7 @@ local fast = new Mapping<String, Step> {
 
 local all = (fast) {
     ["go"] {
-        check = "make verify lint architecture test"
+        check = "make verify lint architecture gate-test test"
     }
     ["agnix"] {
         check = "agnix --strict ."
@@ -31,9 +31,11 @@ hooks {
         steps = fast
     }
     ["pre-push"] {
+        fix = false
         steps = all
     }
     ["check"] {
+        fix = false
         steps = all
     }
 }

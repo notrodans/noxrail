@@ -154,3 +154,31 @@ func ExampleCodec_Register() {
 	// close:5000000000
 	// 5000000000
 }
+
+func TestSimpleCodecs(t *testing.T) {
+	text, err := callback.String("label")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err := text.Encode("a:b")
+	if err != nil || wire != "label:a:b" {
+		t.Fatal(wire, err)
+	}
+	if value, err := text.Decode(wire); err != nil || value != "a:b" {
+		t.Fatal(value, err)
+	}
+	empty, err := callback.Empty("begin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire, err = empty.Encode(struct{}{})
+	if err != nil || wire != "begin:" {
+		t.Fatal(wire, err)
+	}
+	if _, err = empty.Decode(wire); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = empty.Decode("begin:unexpected"); err == nil {
+		t.Fatal("unexpected value accepted")
+	}
+}

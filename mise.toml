@@ -21,3 +21,12 @@ run = "make fmt"
 
 [tasks.hooks]
 run = "hk install --mise"
+
+[tasks.dev]
+description = "Rebuild and restart a Telegram example"
+usage = """
+arg "[example]" default="echo" {
+  choices "echo" "dialogue" "faq" "dice" "media-group" "inline-search"
+}
+"""
+run = 'NOXRAIL_EXAMPLE="${usage_example?}" go run github.com/air-verse/air@v1.68.0 -c dev/air.toml'

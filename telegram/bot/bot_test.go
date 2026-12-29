@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -16,6 +15,7 @@ import (
 	"github.com/mymmrac/telego"
 	"github.com/mymmrac/telego/telegohandler"
 	"github.com/notrodans/noxrail/telegram/bot"
+	"github.com/notrodans/noxrail/telegram/bot/testkit"
 	"github.com/notrodans/noxrail/telegram/bot/transport"
 )
 
@@ -102,39 +102,17 @@ func TestNativeOptionsCanOverrideDefaultCaller(t *testing.T) {
 func TestRunPollingPreservesAcknowledgementAndCancellation(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
-	requests := make(chan int, 8)
 	canceled := make(chan struct{})
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !strings.HasSuffix(r.URL.Path, "/getUpdates") {
-			t.Errorf("unexpected method %s", r.URL.Path)
-			w.WriteHeader(400)
-			return
-		}
-		var p telego.GetUpdatesParams
-		if err := json.NewDecoder(r.Body).Decode(&p); err != nil {
-			t.Error(err)
-			return
-		}
-		requests <- p.Offset
-		switch p.Offset {
-		case 0:
-			_, _ = io.WriteString(w, `{"ok":true,"result":[{"update_id":10},{"update_id":11}]}`)
-		case 11:
-			_, _ = io.WriteString(w, `{"ok":true,"result":[{"update_id":11}]}`)
-		case 12:
+	f := testkit.New(t)
+	f.Expect("getUpdates",
+		testkit.Result(t, []telego.Update{{UpdateID: 10}, {UpdateID: 11}}),
+		testkit.Result(t, []telego.Update{{UpdateID: 11}}),
+		func(_ http.ResponseWriter, r *http.Request) {
 			cancel()
 			<-r.Context().Done()
 			close(canceled)
-		default:
-			t.Errorf("unexpected offset %d", p.Offset)
-			w.WriteHeader(400)
-		}
-	}))
-	defer srv.Close()
-	client, err := bot.New(token, telego.WithAPIServer(srv.URL))
-	if err != nil {
-		t.Fatal(err)
-	}
+		},
+	)
 	root := &telegohandler.HandlerGroup{}
 	var seen []int
 	first := true
@@ -146,7 +124,7 @@ func TestRunPollingPreservesAcknowledgementAndCancellation(t *testing.T) {
 		}
 		return nil
 	})
-	if err := bot.RunPolling(ctx, client, root); err != nil {
+	if err := bot.RunPolling(ctx, f.Bot, root); err != nil {
 		t.Fatal(err)
 	}
 	select {
@@ -154,10 +132,16 @@ func TestRunPollingPreservesAcknowledgementAndCancellation(t *testing.T) {
 	case <-time.After(time.Second):
 		t.Fatal("in-flight long poll did not cancel")
 	}
-	close(requests)
 	var offsets []int
-	for offset := range requests {
-		offsets = append(offsets, offset)
+	for _, call := range f.Calls() {
+		var p telego.GetUpdatesParams
+		if call.Method != "getUpdates" {
+			t.Fatalf("unexpected method: %s", call.Method)
+		}
+		if err := json.Unmarshal(call.Body, &p); err != nil {
+			t.Fatal(err)
+		}
+		offsets = append(offsets, p.Offset)
 	}
 	if !reflect.DeepEqual(offsets, []int{0, 11, 12}) || !reflect.DeepEqual(seen, []int{10, 11, 11}) {
 		t.Fatal(offsets, seen)

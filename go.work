@@ -3,5 +3,7 @@ go 1.26.12
 use (
 	./telegram/bot
 	./telegram/store/bbolt
+	./telegram/store/postgres
 	./telegram/store/redis
+	./telegram/store/sqlite
 )

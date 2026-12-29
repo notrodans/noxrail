@@ -130,3 +130,18 @@ func (c Codec[T]) Register(group *telegohandler.HandlerGroup, fn func(*telegohan
 		return nil
 	}), append([]telegohandler.Predicate{c.Predicate()}, predicates...)...)
 }
+
+// String encodes a string value verbatim, subject to the complete wire limit.
+func String(prefix string) (Codec[string], error) {
+	return New(prefix, func(v string) (string, error) { return v, nil }, func(v string) (string, error) { return v, nil })
+}
+
+// Empty creates a namespaced action with no payload.
+func Empty(prefix string) (Codec[struct{}], error) {
+	return New(prefix, func(struct{}) (string, error) { return "", nil }, func(v string) (struct{}, error) {
+		if v != "" {
+			return struct{}{}, errors.New("callback: unexpected action payload")
+		}
+		return struct{}{}, nil
+	})
+}

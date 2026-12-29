@@ -9,11 +9,15 @@ modules=$(scripts/modules.sh)
 while IFS= read -r dir; do
     case "$dir" in
         telegram/bot)
-            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/|github[.]com/redis/go-redis(/|$)|go[.]etcd[.]io/bbolt(/|$))' ;;
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/|github[.]com/redis/go-redis(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/jackc/pgx(/|$)|modernc[.]org/sqlite(/|$))' ;;
         telegram/store/bbolt)
-            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/redis(/|$)|github[.]com/redis/go-redis(/|$))' ;;
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/(redis|postgres|sqlite)(/|$)|github[.]com/redis/go-redis(/|$)|github[.]com/jackc/pgx(/|$)|modernc[.]org/sqlite(/|$))' ;;
         telegram/store/redis)
-            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/bbolt(/|$)|go[.]etcd[.]io/bbolt(/|$))' ;;
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/(bbolt|postgres|sqlite)(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/jackc/pgx(/|$)|modernc[.]org/sqlite(/|$))' ;;
+        telegram/store/postgres)
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/(bbolt|redis|sqlite)(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/redis/go-redis(/|$)|modernc[.]org/sqlite(/|$))' ;;
+        telegram/store/sqlite)
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/store/(bbolt|redis|postgres)(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/redis/go-redis(/|$)|github[.]com/jackc/pgx(/|$))' ;;
         *) echo "No dependency policy for module $dir" >&2; exit 1 ;;
     esac
     forbidden="$forbidden|^github[.]com/gotd/"

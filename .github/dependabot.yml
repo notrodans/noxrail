@@ -24,6 +24,22 @@ updates:
       default-days: 7
     commit-message:
       prefix: chore
+  - package-ecosystem: gomod
+    directory: /telegram/store/postgres
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+  - package-ecosystem: gomod
+    directory: /telegram/store/sqlite
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
   - package-ecosystem: github-actions
     directory: /
     schedule:

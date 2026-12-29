@@ -5,4 +5,5 @@ HandlerGroup and Context. Ingress must propagate errors; callback payloads must 
 64 bytes including their prefix. Update tests when changing these contracts.
 
 The shared dialogue/storetest contract is used by optional adapter modules. Keep
-the core independent of concrete bbolt/Redis implementations.
+the core independent of concrete storage implementations. The testkit package is
+test-only; keep it out of production imports.
