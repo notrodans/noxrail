@@ -4,6 +4,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root=$PWD
 modules=$(scripts/modules.sh)
 command -v redis-server >/dev/null || { echo 'redis-server is required for reverse compatibility tests' >&2; exit 1; }
+if ! command -v initdb >/dev/null && ! { command -v pg_config >/dev/null && [[ -x "$(pg_config --bindir)/initdb" ]]; }; then
+    echo 'PostgreSQL server binaries are required for isolated SQL contract tests' >&2
+    exit 1
+fi
 api=${APIDIFF:-apidiff}
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT

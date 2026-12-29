@@ -3,12 +3,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"flag"
 	"log"
 	"os"
 	"os/signal"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -19,10 +17,12 @@ import (
 	"github.com/notrodans/noxrail/telegram/bot"
 	"github.com/notrodans/noxrail/telegram/bot/callback"
 	"github.com/notrodans/noxrail/telegram/bot/dialogue"
+	"github.com/notrodans/noxrail/telegram/bot/dialogue/action"
 	"github.com/notrodans/noxrail/telegram/bot/dialogue/memory"
 	"github.com/notrodans/noxrail/telegram/bot/ingress/webhook"
 	"github.com/notrodans/noxrail/telegram/bot/middleware"
 	botruntime "github.com/notrodans/noxrail/telegram/bot/runtime"
+	"github.com/notrodans/noxrail/telegram/bot/transport"
 	"github.com/notrodans/noxrail/telegram/bot/ui"
 )
 
@@ -34,34 +34,6 @@ const (
 )
 
 type draft struct{ Name string }
-type action struct {
-	Kind     string
-	Revision dialogue.Revision
-}
-
-func encode(a action) (string, error) {
-	if a.Kind == "begin" {
-		return "begin", nil
-	}
-	if (a.Kind != "yes" && a.Kind != "no") || a.Revision.Session == "" || a.Revision.Version == 0 {
-		return "", errors.New("invalid draft action")
-	}
-	return a.Kind + ":" + a.Revision.Session + ":" + strconv.FormatUint(a.Revision.Version, 36), nil
-}
-func decode(raw string) (action, error) {
-	if raw == "begin" {
-		return action{Kind: "begin"}, nil
-	}
-	p := strings.Split(raw, ":")
-	if len(p) != 3 || (p[0] != "yes" && p[0] != "no") || len(p[1]) != 32 {
-		return action{}, errors.New("invalid draft action")
-	}
-	v, err := strconv.ParseUint(p[2], 36, 64)
-	if err != nil || v == 0 {
-		return action{}, errors.New("invalid revision")
-	}
-	return action{Kind: p[0], Revision: dialogue.Revision{Session: p[1], Version: v}}, nil
-}
 
 func main() {
 	mode := flag.String("mode", "polling", "polling or webhook")
@@ -71,16 +43,16 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := run(ctx, botruntime.Options{Mode: botruntime.Mode(*mode), Listen: *listen, Path: *path, Webhook: webhook.Options{Secret: os.Getenv("TELEGRAM_WEBHOOK_SECRET")}}); err != nil {
-		log.Fatal(err)
+		log.Fatal(transport.Diagnostic(err))
 	}
 }
 
 func run(ctx context.Context, opts botruntime.Options) error {
-	bot, err := bot.New(os.Getenv("TELEGRAM_TOKEN"))
+	client, err := bot.New(os.Getenv("TELEGRAM_TOKEN"))
 	if err != nil {
 		return err
 	}
-	me, err := bot.GetMe(ctx)
+	me, err := client.GetMe(ctx)
 	if err != nil {
 		return err
 	}
@@ -88,135 +60,151 @@ func run(ctx context.Context, opts botruntime.Options) error {
 	if err != nil {
 		return err
 	}
+	root, err := newRouter(me.ID, engine)
+	if err != nil {
+		return err
+	}
+	return botruntime.Run(ctx, client, root, opts)
+}
+
+func newRouter(botID int64, engine *dialogue.Engine[step, draft]) (*telegohandler.HandlerGroup, error) {
+	scope := dialogue.Scope{BotID: botID, Flow: "draft"}
 	flow, err := dialogue.NewFlow(engine)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	codec, err := callback.New("draft", encode, decode)
+	begin, err := callback.Empty("draft-begin")
 	if err != nil {
-		return err
+		return nil, err
 	}
-	key := func(chat, user int64, topic int) dialogue.Key {
-		return dialogue.Key{BotID: me.ID, ChatID: chat, UserID: user, TopicID: topic, Flow: "draft"}
+	button, err := begin.Button("Begin", struct{}{})
+	if err != nil {
+		return nil, err
 	}
-	send := func(c context.Context, chat int64, topic int, text string, markup telego.ReplyMarkup) error {
-		_, err := bot.SendMessage(c, &telego.SendMessageParams{ChatID: telego.ChatID{ID: chat}, MessageThreadID: topic, Text: text, ReplyMarkup: markup})
-		return err
-	}
-	answer := func(c context.Context, id, text string) error {
-		return bot.AnswerCallbackQuery(c, &telego.AnswerCallbackQueryParams{CallbackQueryID: id, Text: text})
+	confirm, err := action.String(engine, scope, "draft")
+	if err != nil {
+		return nil, err
 	}
 	root := &telegohandler.HandlerGroup{}
 	root.Use(middleware.Recover)
 	root.HandleMessage(func(c *telegohandler.Context, m telego.Message) error {
-		b, err := codec.Button("Begin", action{Kind: "begin"})
-		if err != nil {
-			return err
-		}
-		return send(c, m.Chat.ID, m.MessageThreadID, "Start a short draft", &telego.InlineKeyboardMarkup{InlineKeyboard: [][]telego.InlineKeyboardButton{{b}}})
+		return show(c, m, ui.Screen{Text: "Start a short draft", Keyboard: telego.InlineKeyboardMarkup{InlineKeyboard: [][]telego.InlineKeyboardButton{{button}}}})
 	}, telegohandler.CommandEqual("start"))
-	if err = flow.On(awaitName, func(c *telegohandler.Context, u telego.Update, s dialogue.Session[step, draft]) error {
-		m := u.Message
-		if m == nil || m.From == nil {
-			return nil
-		}
-		name := strings.TrimSpace(m.Text)
-		if name == "" || utf8.RuneCountInString(name) > 128 {
-			return send(c, m.Chat.ID, m.MessageThreadID, "Enter a name between 1 and 128 characters.", nil)
-		}
-		next, applied, err := engine.Transition(c, key(m.Chat.ID, m.From.ID, m.MessageThreadID), s.Revision, awaitConfirm, draft{Name: name})
+
+	renderConfirmation := func(c *telegohandler.Context, m telego.Message, s dialogue.ActiveSession[step, draft]) error {
+		yes, err := confirm.Button("Confirm", s, "yes")
 		if err != nil {
 			return err
 		}
-		if !applied {
-			return send(c, m.Chat.ID, m.MessageThreadID, "Dialogue changed; please use the current buttons.", nil)
-		}
-		markup, err := ui.Confirmation(ui.Choice[action]{Text: "Confirm", Value: action{Kind: "yes", Revision: next.Revision}}, ui.Choice[action]{Text: "Cancel", Value: action{Kind: "no", Revision: next.Revision}}, codec)
+		no, err := confirm.Button("Cancel", s, "no")
 		if err != nil {
 			return err
 		}
-		return send(c, m.Chat.ID, m.MessageThreadID, "Confirm name: "+next.Data.Name, &markup)
-	}); err != nil {
-		return err
+		return show(c, m, ui.Screen{
+			Text:     "Confirm name: " + s.Data.Name,
+			Keyboard: telego.InlineKeyboardMarkup{InlineKeyboard: [][]telego.InlineKeyboardButton{{yes, no}}},
+		})
 	}
-	if err = flow.On(awaitConfirm, func(c *telegohandler.Context, u telego.Update, s dialogue.Session[step, draft]) error {
+	if err = flow.OnActive(awaitName, func(c *telegohandler.Context, u telego.Update, s dialogue.ActiveSession[step, draft]) error {
 		if u.Message == nil {
 			return nil
 		}
-		// A repeated text after a partially successful handler can render the same
-		// confirmation again, using the current revision rather than mutating it.
-		markup, err := ui.Confirmation(ui.Choice[action]{Text: "Confirm", Value: action{Kind: "yes", Revision: s.Revision}}, ui.Choice[action]{Text: "Cancel", Value: action{Kind: "no", Revision: s.Revision}}, codec)
-		if err != nil {
-			return err
+		m := *u.Message
+		name := strings.TrimSpace(m.Text)
+		if name == "" || utf8.RuneCountInString(name) > 128 {
+			return show(c, m, ui.Screen{Text: "Enter a name between 1 and 128 characters."})
 		}
-		return send(c, u.Message.Chat.ID, u.Message.MessageThreadID, "Confirm name: "+s.Data.Name, &markup)
-	}); err != nil {
-		return err
-	}
-	root.Handle(func(c *telegohandler.Context, u telego.Update) error {
-		m := u.Message
-		if m == nil || m.From == nil {
-			return nil
-		}
-		handled, err := flow.Handle(c, u, key(m.Chat.ID, m.From.ID, m.MessageThreadID))
-		if err != nil || handled {
-			return err
-		}
-		return send(c, m.Chat.ID, m.MessageThreadID, "Use /start to begin.", nil)
-	}, telegohandler.AnyMessageWithText())
-	root.HandleCallbackQuery(codec.Handler(func(c *telegohandler.Context, q telego.CallbackQuery, a action) error {
-		if q.Message == nil || q.Message.Message() == nil {
-			return answer(c, q.ID, "This button is no longer available.")
-		}
-		m := q.Message.Message()
-		k := key(m.Chat.ID, q.From.ID, m.MessageThreadID)
-		if a.Kind == "begin" {
-			_, created, err := engine.Start(c, k, awaitName, draft{})
-			if err != nil {
-				return err
-			}
-			if err = answer(c, q.ID, ""); err != nil {
-				return err
-			}
-			if !created {
-				session, ok, err := engine.Load(c, k)
-				if err != nil {
-					return err
-				}
-				if ok && session.Step == awaitName {
-					return send(c, m.Chat.ID, m.MessageThreadID, "What is your name?", nil)
-				}
-				return send(c, m.Chat.ID, m.MessageThreadID, "A draft is already active. Use its current buttons.", nil)
-			}
-			return send(c, m.Chat.ID, m.MessageThreadID, "What is your name?", nil)
-		}
-		session, ok, err := engine.Load(c, k)
-		if err != nil {
-			return err
-		}
-		if !ok || session.Revision != a.Revision || session.Step != awaitConfirm {
-			return answer(c, q.ID, "This button is no longer available.")
-		}
-		applied, err := engine.Finish(c, k, a.Revision)
+		next, applied, err := s.Transition(c, awaitConfirm, draft{Name: name})
 		if err != nil {
 			return err
 		}
 		if !applied {
-			return answer(c, q.ID, "This button is no longer available.")
+			return show(c, m, ui.Screen{Text: "Dialogue changed; please use the current buttons."})
 		}
-		if a.Kind == "yes" {
-			return answer(c, q.ID, "Draft confirmed.")
+		return renderConfirmation(c, m, next)
+	}); err != nil {
+		return nil, err
+	}
+	if err = flow.OnActive(awaitConfirm, func(c *telegohandler.Context, u telego.Update, s dialogue.ActiveSession[step, draft]) error {
+		if u.Message == nil {
+			return nil
 		}
-		return answer(c, q.ID, "Draft canceled.")
-	}, func(c *telegohandler.Context, q telego.CallbackQuery, _ error) error {
-		// This rejection has no business operation to retry. UI feedback is
-		// best-effort and must not keep the invalid update in the polling queue.
-		feedbackCtx, cancel := context.WithTimeout(c, 2*time.Second)
-		defer cancel()
-		if err := answer(feedbackCtx, q.ID, "This button is not valid."); err != nil {
-			log.Printf("callback feedback failed: %T", err)
+		// A retried text can render the current confirmation without advancing it.
+		return renderConfirmation(c, *u.Message, s)
+	}); err != nil {
+		return nil, err
+	}
+	root.Handle(func(c *telegohandler.Context, u telego.Update) error {
+		if u.Message == nil {
+			return nil
+		}
+		handled, err := flow.HandleScoped(c, u, scope)
+		if err != nil || handled {
+			return err
+		}
+		return show(c, *u.Message, ui.Screen{Text: "Use /start to begin."})
+	}, telegohandler.AnyMessageWithText())
+	stale := func(c *telegohandler.Context, q telego.CallbackQuery) error {
+		answer(c, q.ID, "This button is no longer available.")
+		return nil
+	}
+	begin.Register(root, func(c *telegohandler.Context, q telego.CallbackQuery, _ struct{}) error {
+		key, ok := scope.Callback(q)
+		if !ok {
+			return stale(c, q)
+		}
+		_, created, err := engine.StartActive(c, key, awaitName, draft{})
+		if err != nil {
+			return err
+		}
+		answer(c, q.ID, "")
+		m := *q.Message.Message()
+		if !created {
+			session, ok, err := engine.LoadActive(c, key)
+			if err != nil {
+				return err
+			}
+			if !ok || session.Step != awaitName {
+				return show(c, m, ui.Screen{Text: "A draft is already active. Use its current buttons."})
+			}
+		}
+		return show(c, m, ui.Screen{Text: "What is your name?"})
+	})
+	confirm.Register(root, func(c *telegohandler.Context, q telego.CallbackQuery, s dialogue.ActiveSession[step, draft], choice string) error {
+		if s.Step != awaitConfirm || (choice != "yes" && choice != "no") {
+			return stale(c, q)
+		}
+		applied, err := s.Finish(c)
+		if err != nil {
+			return err
+		}
+		if !applied {
+			return stale(c, q)
+		}
+		if choice == "yes" {
+			answer(c, q.ID, "Draft confirmed.")
+		} else {
+			answer(c, q.ID, "Draft canceled.")
 		}
 		return nil
-	}), codec.Predicate())
-	return botruntime.Run(ctx, bot, root, opts)
+	}, stale)
+	return root, nil
+}
+
+func show(c *telegohandler.Context, m telego.Message, screen ui.Screen) error {
+	target, ok := ui.SendTarget(m)
+	if !ok {
+		return nil
+	}
+	_, err := screen.Show(c, c.Bot(), target)
+	return err
+}
+
+// Callback UI feedback is best-effort, independent of ingress acknowledgement.
+func answer(c *telegohandler.Context, id, text string) {
+	ctx, cancel := context.WithTimeout(c, 2*time.Second)
+	defer cancel()
+	if err := c.Bot().AnswerCallbackQuery(ctx, &telego.AnswerCallbackQueryParams{CallbackQueryID: id, Text: text}); err != nil {
+		log.Printf("callback feedback failed: %s", transport.Diagnostic(err))
+	}
 }

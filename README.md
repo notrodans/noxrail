@@ -57,7 +57,17 @@ The examples make real Telegram requests when run with a real token.
 ```sh
 go run ./telegram/bot/examples/echo -mode polling
 go run ./telegram/bot/examples/dialogue -mode polling
+go run ./telegram/bot/examples/toolbox
 ```
+
+The toolbox example composes localized commands, stateless screens, guards, throttling
+and safe diagnostics. Its [test](telegram/bot/examples/toolbox/main_test.go) runs with
+the scripted HTTP Bot API fixture, without a live token. Optional
+`-sync-commands` explicitly configures the example's native command menus.
+
+For local rebuilds and graceful restarts, run `mise run dev` with a dedicated
+development bot. The optional pinned [Air](https://github.com/air-verse/air)
+profile uses the echo example and allows its shutdown budget before forced termination.
 
 The examples use the native Telego HTTP caller with a standard context-aware HTTP client.
 Start only one ingress per bot. For webhook mode, configure a publicly accessible HTTPS
@@ -74,9 +84,14 @@ the bot has no outgoing webhook configured.
 ## Modules
 
 - [telegram/bot](telegram/bot/CONTEXT.md): native routing, polling/webhook,
-  typed callbacks, dialogue engine, middleware, optional strict caller, UI and examples.
+  commands, localization, typed callbacks, dialogue engine, middleware, diagnostics,
+  UI, albums, Mini App authentication and test fixtures.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
+- [telegram/store/postgres](telegram/store/postgres/CONTEXT.md): optional SQL dialogue state.
+  Unreleased.
+- [telegram/store/sqlite](telegram/store/sqlite/CONTEXT.md): optional local SQL dialogue state.
+  Unreleased.
 
 The repository's `go.work` resolves the local modules together. Each module has
 its own `go.mod` and independently versioned Git tags. Test a module outside the
@@ -113,6 +128,39 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Confirmation keyboard
 - [x] Echo bot example
 - [x] Dialogue bot example
+
+#### Telegram toolbox
+
+- [x] Native bot bootstrap
+- [x] Typed callback registration
+- [x] Stateless text screens
+- [x] Stateless media screens
+- [x] Bounded polling fetch
+- [x] Safe error diagnostics
+- [x] Graceful runtime shutdown
+- [x] Local readiness indicator
+- [x] Explicit command definitions
+- [x] Scoped command synchronization
+- [x] Translated command menus
+- [x] Locale fallback catalogs
+- [x] Access guard middleware
+- [x] Bounded inbound throttling
+- [x] Update telemetry middleware
+- [x] Optional trace propagation
+- [x] Dynamic list pagination
+- [x] Native multiselect rendering
+- [x] Stateless calendar grid
+- [x] Bounded album buffering
+- [x] Mini App authentication
+- [x] Verify launch freshness
+- [x] Scripted Bot API fixture
+- [x] Record native requests
+- [x] Inject transport failures
+- [x] PostgreSQL dialogue store
+- [x] SQLite dialogue store
+- [x] SQL transaction integration
+- [x] Local live reload
+- [x] Localized FAQ example
 
 #### Repository quality
 

@@ -7,7 +7,8 @@ and the relevant module's `AGENTS.md`, `CONTEXT.md` and `VOCABULARY.md` before c
 ## Develop
 
 Go 1.26.12 or newer, [mise](https://mise.jdx.dev/), Git, GNU Make,
-Bash, jq and redis-server are required. The pinned development tools live in `mise.toml`;
+Bash, jq, redis-server and PostgreSQL server binaries are required.
+The pinned development tools live in `mise.toml`;
 GitHub Actions use their official pinned actions. Product Go modules have no tooling dependencies.
 
 ```sh
@@ -32,7 +33,7 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
   an observable scenario and its acceptance evidence. Prefer a regression test
   for a fix and a runnable example for a new public API.
 - Keep unrelated packages independent. The bot module must not depend (even
-  transitively) on bbolt, go-redis, MTProto or applications. Store adapters depend
+  transitively) on bbolt, go-redis, SQL drivers, MTProto or applications. Store adapters depend
   on the `dialogue.Store` contract; the shared `storetest` suite is test-only.
   Add a new module to `go.work`, specify its dependency policy, and include it
   in the lint, vulnerability and coverage Actions.

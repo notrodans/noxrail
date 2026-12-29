@@ -26,12 +26,14 @@ linters:
       rules:
         production-no-test-support:
           list-mode: lax
-          files: ["!$test", "!**/dialogue/storetest/**"]
+          files: ["!$test", "!**/dialogue/storetest/**", "!**/testkit/**"]
           deny:
             - pkg: testing
-              desc: Use testing only in tests and the store contract suite.
+              desc: Use testing only in tests and the test harnesses.
             - pkg: github.com/notrodans/noxrail/telegram/bot/dialogue/storetest
               desc: Store contract helpers are test-only.
+            - pkg: github.com/notrodans/noxrail/telegram/bot/testkit
+              desc: Bot API fixtures are test-only.
         bot:
           list-mode: strict
           files: ["**/telegram/bot/**"]
@@ -56,6 +58,22 @@ linters:
           list-mode: strict
           files: ["**/telegram/store/redis/**", "!$test"]
           allow: ["$gostd", "github.com/redis/go-redis/v9", "github.com/notrodans/noxrail/telegram/bot/dialogue$"]
+        store-postgres:
+          list-mode: strict
+          files: ["**/telegram/store/postgres/**"]
+          allow: ["$gostd", "github.com/jackc/pgx/v5", "github.com/notrodans/noxrail/telegram/bot/", "github.com/notrodans/noxrail/telegram/store/postgres$"]
+        postgres-implementation:
+          list-mode: strict
+          files: ["**/telegram/store/postgres/**", "!$test"]
+          allow: ["$gostd", "github.com/notrodans/noxrail/telegram/bot/dialogue$"]
+        store-sqlite:
+          list-mode: strict
+          files: ["**/telegram/store/sqlite/**"]
+          allow: ["$gostd", "modernc.org/sqlite", "github.com/notrodans/noxrail/telegram/bot/", "github.com/notrodans/noxrail/telegram/store/sqlite$"]
+        sqlite-implementation:
+          list-mode: strict
+          files: ["**/telegram/store/sqlite/**", "!$test"]
+          allow: ["$gostd", "github.com/notrodans/noxrail/telegram/bot/dialogue$"]
 formatters:
   enable: [gofmt, goimports]
 issues:

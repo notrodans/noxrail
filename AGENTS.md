@@ -29,6 +29,9 @@ Noxrail is a multi-module Go monorepo. Read [CONTEXT.md](CONTEXT.md) and
   introduce a dependency or wrapper only when it solves a concrete problem.
 - Keep exported APIs small and easy to use correctly. Leave application policy,
   configuration and orchestration to callers.
+- Express application intent in the public API. Hide routine transport,
+  persistence and concurrency mechanics behind tested operations; keep
+  meaningful outcomes and business decisions explicit.
 - Document public contracts, ownership and invariants; avoid comments that restate code.
 - Preserve native Telego routing, ingress acknowledgement and error propagation.
   Register handlers during startup, not concurrently with processing.

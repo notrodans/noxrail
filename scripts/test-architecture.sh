@@ -30,6 +30,10 @@ printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/di
 rejects 'production imports storetest' "from list 'production-no-test-support'" depguard
 rm "$tmp/telegram/bot/callback/violation.go"
 
+printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/testkit"\n' > "$tmp/telegram/bot/callback/violation.go"
+rejects 'production imports testkit' "from list 'production-no-test-support'" depguard
+rm "$tmp/telegram/bot/callback/violation.go"
+
 # A transitive optional dependency must fail the graph check independently.
 mkdir -p "$tmp/telegram/bot/internal/probe"
 printf 'package probe\nimport _ "go.etcd.io/bbolt"\n' > "$tmp/telegram/bot/internal/probe/probe.go"

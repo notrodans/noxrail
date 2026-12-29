@@ -16,12 +16,21 @@ coverage:
         target: 84%
         paths:
           - telegram/store/redis/
+      postgres:
+        target: 90%
+        paths:
+          - telegram/store/postgres/
+      sqlite:
+        target: 90%
+        paths:
+          - telegram/store/sqlite/
     patch:
       default:
         target: 80%
 ignore:
   - '**/examples/**'
   - '**/dialogue/storetest/**'
+  - '**/testkit/**'
   - '**/*_test.go'
 fixes:
   - 'github.com/notrodans/noxrail/::'

@@ -9,3 +9,7 @@
 - **Revision**: session generation and monotonically increasing version; used in CAS.
 - **Transition**: atomic successful replacement of the currently observed revision.
 - **Flow**: explicit step-to-handler mapping over an Engine.
+- **Command set**: explicit native routes and the corresponding menu descriptions.
+- **Readiness**: local admission state, distinct from external service health.
+- **Album buffer**: volatile grouping of observed messages, not proof of completeness.
+- **Launch identity**: verified fresh Mini App data, not an application login session.

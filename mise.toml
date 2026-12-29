@@ -21,3 +21,7 @@ run = "make fmt"
 
 [tasks.hooks]
 run = "hk install --mise"
+
+[tasks.dev]
+description = "Rebuild and gracefully restart the local echo example"
+run = "go run github.com/air-verse/air@v1.68.0 -c dev/air.toml"

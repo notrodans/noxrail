@@ -1,0 +1,21 @@
+# Optional local development profile; run from the repository root.
+root = "."
+tmp_dir = ".noxrail/air"
+
+[build]
+cmd = "go build -o .noxrail/air/bot ./telegram/bot/examples/echo"
+entrypoint = [".noxrail/air/bot", "-mode", "polling"]
+include_dir = ["telegram/bot"]
+include_ext = ["go"]
+exclude_regex = ["_test\\.go"]
+delay = 100
+stop_on_error = true
+send_interrupt = true
+# Allow the default runtime's ten-second drain before killing the process.
+kill_delay = "12s"
+
+[misc]
+clean_on_exit = true
+
+[proxy]
+enabled = false
