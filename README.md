@@ -77,6 +77,7 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Polling offset acknowledgement
 - [x] Telegram rate limit delay
 - [x] Strict Bot API caller
+- [x] Native network error causes
 - [x] Authenticated webhook ingress
 - [x] Typed callback codec
 - [x] Generic dialogue engine

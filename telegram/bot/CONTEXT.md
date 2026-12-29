@@ -38,7 +38,10 @@ The caller accepts a successful HTTP response only with `ok:true` and a non-null
 result. A 4xx response with `ok:false` and matching API error code preserves
 native Telego error information, including rate-limit and migration parameters.
 Other HTTP statuses, inconsistent envelopes and incomplete responses return
-ordinary errors. Transport errors omit credential-bearing URLs; native API
+ordinary errors. Transport errors omit credential-bearing URL wrappers and
+retain safe native socket, syscall and DNS causes for errors.Is and errors.As.
+Diagnostics report the network reason without addresses or untrusted strings.
+Unrecognized or credential-bearing causes expose only their type. Native API
 descriptions redact the bot token. Use a request context or HTTP client timeout
 appropriate to each operation. Keep Telego debug logs disabled in production.
 

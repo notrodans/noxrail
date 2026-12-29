@@ -9,9 +9,12 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
+	"syscall"
 
 	"github.com/mymmrac/telego/telegoapi"
 )
@@ -86,7 +89,7 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 
 	response, err := c.client.Do(request)
 	if err != nil {
-		return nil, ioError("send request", err)
+		return nil, ioError("send request", request.URL, err)
 	}
 	defer func() { _ = response.Body.Close() }()
 
@@ -99,7 +102,7 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 
 	raw, err := io.ReadAll(io.LimitReader(response.Body, c.maxResponseBytes+1))
 	if err != nil {
-		return nil, ioError("read response", err)
+		return nil, ioError("read response", request.URL, err)
 	}
 	if int64(len(raw)) > c.maxResponseBytes {
 		return nil, errors.New("transport: response exceeds size limit")
@@ -129,19 +132,75 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 	return nil, fmt.Errorf("transport: inconsistent Bot API envelope (HTTP %d)", status)
 }
 
-// ioError preserves common cancellation and I/O signals without including an
-// untrusted error string or url.Error, whose URL contains the bot token.
-func ioError(operation string, err error) error {
-	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, io.ErrUnexpectedEOF, io.EOF} {
+// ioFailure retains a recognised socket cause while formatting only its
+// safe diagnostic. It does not classify the outcome of an API operation.
+type ioFailure struct {
+	message string
+	cause   error
+}
+
+func (e *ioFailure) Error() string { return e.message }
+func (e *ioFailure) Unwrap() error { return e.cause }
+
+// ioError excludes the token-bearing URL wrapper and arbitrary transport
+// descriptions. It retains standard cancellation, socket and DNS evidence
+// when that evidence does not echo the bot credential.
+func ioError(operation string, endpoint *url.URL, err error) error {
+	for _, cause := range []error{context.Canceled, context.DeadlineExceeded, io.ErrUnexpectedEOF, io.EOF, os.ErrDeadlineExceeded} {
 		if errors.Is(err, cause) {
 			return fmt.Errorf("transport: %s: %w", operation, cause)
 		}
 	}
 	var urlErr *url.Error
-	if errors.As(err, &urlErr) {
+	if errors.As(err, &urlErr) && urlErr != nil {
 		err = urlErr.Err
 	}
+	leaf := err
+	var opErr *net.OpError
+	if errors.As(err, &opErr) && opErr != nil {
+		err, leaf = opErr, opErr.Err
+	}
+	if detail, ok := socketDiagnostic(leaf); ok {
+		// Retain the native error only if its conventional formatting does
+		// not contain the credential (custom transports may reflect it).
+		text := err.Error()
+		if redactToken(endpoint, text) == text {
+			return &ioFailure{message: "transport: " + operation + ": " + detail, cause: err}
+		}
+	}
 	return fmt.Errorf("transport: %s failed (%T)", operation, err)
+}
+
+// socketDiagnostic uses standard errno messages and DNS flags rather than
+// addresses, endpoints or arbitrary nested error strings.
+func socketDiagnostic(err error) (string, bool) {
+	// Do not accept arbitrary wrappers as verified standard socket causes.
+	//nolint:errorlint // Only direct known-safe native error shapes are retained.
+	switch e := err.(type) {
+	case syscall.Errno:
+		return e.Error(), true
+	case *os.SyscallError:
+		if e != nil {
+			//nolint:errorlint // A wrapped errno may contain credential-bearing diagnostics.
+			if errno, ok := e.Err.(syscall.Errno); ok {
+				return errno.Error(), true
+			}
+		}
+	case *net.DNSError:
+		if e != nil && e.UnwrapErr == nil {
+			switch {
+			case e.IsNotFound:
+				return "DNS name not found", true
+			case e.IsTimeout:
+				return "DNS lookup timed out", true
+			case e.IsTemporary:
+				return "temporary DNS failure", true
+			default:
+				return "DNS lookup failed", true
+			}
+		}
+	}
+	return "", false
 }
 
 // redactToken removes the credential even if a provider echoes the request path

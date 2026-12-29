@@ -7,12 +7,15 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"reflect"
 	"strings"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -390,5 +393,108 @@ func TestNativeResultShapes(t *testing.T) {
 	got, err := bot.EditMessageText(t.Context(), params)
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("inline result differs from native caller: err=%v", err)
+	}
+}
+
+func TestSocketFailurePreservesCause(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("closed server received a request")
+	}))
+	server.Close()
+	_, err := send(t.Context(), newBot(t, server, transport.Options{}))
+	var opErr *net.OpError
+	var syscallErr *os.SyscallError
+	var urlErr *url.Error
+	if !errors.Is(err, syscall.ECONNREFUSED) || !errors.As(err, &opErr) || !errors.As(err, &syscallErr) {
+		t.Fatalf("socket cause was lost: %v", err)
+	}
+	if errors.As(err, &urlErr) || strings.Contains(err.Error(), token) || !strings.Contains(err.Error(), syscall.ECONNREFUSED.Error()) {
+		t.Fatalf("credential-bearing or incomplete diagnostic: %v", err)
+	}
+}
+
+func TestDNSFailurePreservesCause(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		dns  *net.DNSError
+		want string
+	}{
+		{"not found", &net.DNSError{Err: "fixture", Name: "fixture.invalid", IsNotFound: true}, "DNS name not found"},
+		{"timeout", &net.DNSError{Err: "fixture", Name: "fixture.invalid", IsTimeout: true}, "DNS lookup timed out"},
+		{"temporary", &net.DNSError{Err: "fixture", Name: "fixture.invalid", IsTemporary: true}, "temporary DNS failure"},
+		{"other", &net.DNSError{Err: "fixture", Name: "fixture.invalid"}, "DNS lookup failed"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+				t.Error("failed DNS lookup reached server")
+			}))
+			defer server.Close()
+			var calls atomic.Int32
+			op := &net.OpError{Op: "dial", Net: "tcp", Err: tc.dns}
+			client := &http.Client{Transport: &http.Transport{DialContext: func(context.Context, string, string) (net.Conn, error) {
+				calls.Add(1)
+				return nil, op
+			}}}
+			_, err := send(t.Context(), newBot(t, server, transport.Options{Client: client}))
+			var dnsErr *net.DNSError
+			var opErr *net.OpError
+			var urlErr *url.Error
+			if !errors.As(err, &dnsErr) || dnsErr != tc.dns || !errors.As(err, &opErr) || opErr != op || calls.Load() != 1 {
+				t.Fatalf("native DNS cause lost or request retried: %v (calls=%d)", err, calls.Load())
+			}
+			if errors.As(err, &urlErr) || strings.Contains(err.Error(), token) || strings.Contains(err.Error(), tc.dns.Name) || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("unsafe or incomplete DNS diagnostic: %v", err)
+			}
+		})
+	}
+}
+
+type failingResponseBody struct{ err error }
+
+func (f failingResponseBody) Read([]byte) (int, error) { return 0, f.err }
+func (f failingResponseBody) Close() error             { return nil }
+
+func TestResponseReadPreservesSyscallCause(t *testing.T) {
+	for _, cause := range []error{syscall.ECONNRESET, &os.SyscallError{Syscall: "read", Err: syscall.ECONNRESET}} {
+		t.Run(fmt.Sprintf("%T", cause), func(t *testing.T) {
+			var calls int
+			client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+				calls++
+				_ = r.Body.Close()
+				return &http.Response{StatusCode: 200, Body: failingResponseBody{cause}}, nil
+			})}
+			caller, err := transport.New(transport.Options{Client: client})
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, err = caller.Call(t.Context(), "http://fixture.invalid/bot"+token+"/sendMessage", &telegoapi.RequestData{BodyRaw: []byte("{}")})
+			if !errors.Is(err, cause) || !errors.Is(err, syscall.ECONNRESET) || calls != 1 || !strings.Contains(err.Error(), "read response") || strings.Contains(err.Error(), token) {
+				t.Fatalf("read cause lost or retried: %v calls=%d", err, calls)
+			}
+		})
+	}
+}
+
+func TestUntrustedSocketCauseIsNotExposed(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		t.Error("custom client must own request")
+	}))
+	defer server.Close()
+	for _, cause := range []error{
+		&net.OpError{Op: "dial", Net: "tcp", Err: fmt.Errorf("private URL /bot%s/sendMessage", token)},
+		&net.OpError{Op: "dial /bot" + token, Net: "tcp", Err: syscall.ECONNREFUSED},
+		&net.DNSError{Err: "private URL /bot" + token, Name: "fixture.invalid", IsNotFound: true},
+	} {
+		client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			_ = r.Body.Close()
+			return nil, cause
+		})}
+		_, err := send(t.Context(), newBot(t, server, transport.Options{Client: client}))
+		var opErr *net.OpError
+		var dnsErr *net.DNSError
+		var urlErr *url.Error
+		if err == nil || strings.Contains(err.Error(), token) || errors.As(err, &opErr) || errors.As(err, &dnsErr) || errors.As(err, &urlErr) {
+			t.Fatalf("untrusted cause exposed: %v", err)
+		}
 	}
 }
