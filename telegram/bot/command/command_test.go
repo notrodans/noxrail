@@ -230,6 +230,22 @@ func TestSyncPreservesProviderError(t *testing.T) {
 	}
 }
 
+func TestSyncRejectsInvalidMenuBeforeIO(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("invalid menu reached Telegram")
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	defer server.Close()
+	bot, err := telego.NewBot(token, telego.WithAPIServer(server.URL), telego.WithHTTPClient(server.Client()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	set := command.Set{{BotCommand: telego.BotCommand{Command: "start", Description: "Start"}}}
+	if err := set.Sync(t.Context(), bot, nil, "ru-RU"); err == nil {
+		t.Fatal("invalid language accepted")
+	}
+}
+
 func ExampleSet_Menu() {
 	set := command.Set{{
 		BotCommand:   telego.BotCommand{Command: "start", Description: "Start"},

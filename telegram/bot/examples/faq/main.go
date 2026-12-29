@@ -1,4 +1,4 @@
-// The toolbox example composes ordinary native handlers into a localized FAQ.
+// The FAQ example composes ordinary native handlers into a localized FAQ.
 package main
 
 import (

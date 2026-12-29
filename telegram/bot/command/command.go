@@ -49,9 +49,6 @@ func (s Set) Register(root *telegohandler.HandlerGroup, username string) error {
 	}
 	for _, def := range s {
 		match := func(_ context.Context, u telego.Update) bool {
-			if u.Message == nil {
-				return false
-			}
 			name, addressed, _ := telegoutil.ParseCommandPayload(u.Message.Text)
 			return strings.EqualFold(name, def.Command) && (addressed == "" || strings.EqualFold(addressed, username))
 		}

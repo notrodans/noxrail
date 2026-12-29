@@ -270,3 +270,38 @@ func TestValidation(t *testing.T) {
 		t.Fatal("ignored database failure")
 	}
 }
+
+func TestLoadRejectsCorruptRevision(t *testing.T) {
+	db := openDB(t, fixture(t))
+	ctx := t.Context()
+	if _, err := db.ExecContext(ctx, "DROP TABLE noxrail_dialogue"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.ExecContext(ctx, strings.Replace(store.Schema, " CHECK (length(revision) = 8)", "", 1)); err != nil {
+		t.Fatal(err)
+	}
+	s := newStore(t, db, "restore")
+	now := time.Unix(100, 0)
+	key := dialogue.Key{BotID: 1, ChatID: 2, UserID: 3, Flow: "restore"}
+	for _, tc := range []struct {
+		name      string
+		revision  []byte
+		wantError bool
+	}{
+		{"truncated version", []byte{1}, true},
+		{"zero version", make([]byte, 8), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := db.ExecContext(ctx, "DELETE FROM noxrail_dialogue"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := db.ExecContext(ctx, "INSERT INTO noxrail_dialogue (namespace, storage_key, session_id, revision, expires_sec, expires_nano) VALUES ($1, $2, $3, $4, $5, $6)", []byte("restore"), []byte(key.StorageKey()), []byte("gen"), tc.revision, now.Unix()+60, 0); err != nil {
+				t.Fatal(err)
+			}
+			got, ok, err := s.Load(ctx, key, now)
+			if ok || got.Revision.Version != 0 || (err != nil) != tc.wantError {
+				t.Fatalf("record=%#v ok=%v error=%v", got, ok, err)
+			}
+		})
+	}
+}

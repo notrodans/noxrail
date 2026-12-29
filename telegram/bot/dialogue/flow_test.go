@@ -93,3 +93,22 @@ func TestNativeActiveFlow(t *testing.T) {
 		t.Fatal(s, ok, err)
 	}
 }
+
+func TestFlowRejectsNilHandler(t *testing.T) {
+	engine, err := dialogue.New[leadStep, leadData](memory.New(), time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	flow, err := dialogue.NewFlow(engine)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := flow.On("name", nil); err == nil {
+		t.Fatal("nil handler accepted")
+	}
+	if err := flow.OnActive("name", func(*telegohandler.Context, telego.Update, dialogue.ActiveSession[leadStep, leadData]) error {
+		return nil
+	}); err != nil {
+		t.Fatal("rejected registration occupied the step", err)
+	}
+}

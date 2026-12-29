@@ -57,13 +57,26 @@ The examples make real Telegram requests when run with a real token.
 ```sh
 go run ./telegram/bot/examples/echo -mode polling
 go run ./telegram/bot/examples/dialogue -mode polling
-go run ./telegram/bot/examples/toolbox
+go run ./telegram/bot/examples/faq
+go run ./telegram/bot/examples/dice
+go run ./telegram/bot/examples/media-group
+go run ./telegram/bot/examples/inline-search
 ```
 
-The toolbox example composes localized commands, stateless screens, guards, throttling
-and safe diagnostics. Its [test](telegram/bot/examples/toolbox/main_test.go) runs with
-the scripted HTTP Bot API fixture, without a live token. Optional
-`-sync-commands` explicitly configures the example's native command menus.
+Examples cover scenarios inspired by
+[telega-gleam](https://github.com/bondiano/telega-gleam/tree/master/examples).
+Each uses native Go handlers and the Telegram Bot API:
+
+- [Echo](telegram/bot/examples/echo): polling and webhook ingress.
+- [Dialogue](telegram/bot/examples/dialogue): typed session and stale buttons.
+- [FAQ](telegram/bot/examples/faq): localization, menus, pagination and middleware.
+- [Dice](telegram/bot/examples/dice): commands, start payloads and optional menu sync.
+- [Media group](telegram/bot/examples/media-group): one photo or an album from HTTPS URLs.
+- [Inline search](telegram/bot/examples/inline-search): paginated phrasebook results.
+
+Use `-sync-commands` with FAQ or Dice to publish command menus explicitly.
+Enable inline mode in BotFather before running Inline search. Tests use scripted
+HTTP Bot API fixtures instead of real Telegram credentials.
 
 For local rebuilds and graceful restarts, run `mise run dev` with a dedicated
 development bot. The optional pinned [Air](https://github.com/air-verse/air)

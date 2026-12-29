@@ -10,7 +10,7 @@ import (
 	"github.com/notrodans/noxrail/telegram/bot/testkit"
 )
 
-func TestToolboxConversation(t *testing.T) {
+func TestFAQNavigation(t *testing.T) {
 	f := testkit.New(t)
 	root, commands, err := newRouter("fixture")
 	if err != nil {

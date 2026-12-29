@@ -78,19 +78,7 @@ func Run(ctx context.Context, bot *telego.Bot, root *telegohandler.HandlerGroup,
 			return err
 		}
 		var inFlight sync.RWMutex
-		handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != opts.Path {
-				http.NotFound(w, r)
-				return
-			}
-			inFlight.RLock()
-			defer inFlight.RUnlock()
-			if ctx.Err() != nil {
-				w.WriteHeader(http.StatusServiceUnavailable)
-				return
-			}
-			h.ServeHTTP(w, r)
-		})
+		handler := webhookAdmission(ctx, opts.Path, h, &inFlight)
 		srv := &http.Server{Addr: opts.Listen, Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
 		var listenConfig net.ListenConfig
 		listener, err := listenConfig.Listen(ctx, "tcp", opts.Listen)
@@ -134,6 +122,23 @@ func Run(ctx context.Context, bot *telego.Bot, root *telegohandler.HandlerGroup,
 	}
 }
 
+// Admission stops before dispatch, while the lock tracks admitted HTTP requests.
+func webhookAdmission(ctx context.Context, path string, h http.Handler, inFlight *sync.RWMutex) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != path {
+			http.NotFound(w, r)
+			return
+		}
+		inFlight.RLock()
+		defer inFlight.RUnlock()
+		if ctx.Err() != nil {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
+}
+
 // Keep fetch and admission tied to the stop signal, but let an already admitted
 // handler finish with the original context values until the drain budget expires.
 func runPolling(ctx context.Context, client polling.Client, dispatch ingress.Dispatch, opts polling.Options, timeout time.Duration) error {
@@ -154,9 +159,7 @@ func runPolling(ctx context.Context, client polling.Client, dispatch ingress.Dis
 
 	var drainErr error
 	err := polling.Run(ctx, client, func(_ context.Context, update telego.Update) error {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
+		// DispatchBatch checks cancellation immediately before admission.
 		err := dispatch(work, update)
 		if ctx.Err() != nil {
 			drainErr = err

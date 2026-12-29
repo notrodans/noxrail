@@ -201,3 +201,52 @@ func TestMediaScreenInvalidInput(t *testing.T) {
 		t.Fatal(err, calls)
 	}
 }
+
+func TestMediaScreenNestedUploadsPreserveMetadata(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseMultipartForm(1 << 20); err != nil {
+			t.Error(err)
+			return
+		}
+		defer func() { _ = r.MultipartForm.RemoveAll() }()
+		var media map[string]any
+		if err := json.Unmarshal([]byte(r.FormValue("media")), &media); err != nil {
+			t.Error(err)
+			return
+		}
+		for _, name := range []string{"thumbnail", "cover"} {
+			attachment, ok := media[name].(string)
+			if !ok || !strings.HasPrefix(attachment, "attach://") {
+				t.Errorf("missing %s: %#v", name, media)
+				continue
+			}
+			f, _, err := r.FormFile(strings.TrimPrefix(attachment, "attach://"))
+			if err != nil {
+				t.Error(err)
+				continue
+			}
+			data, err := io.ReadAll(f)
+			_ = f.Close()
+			if err != nil || string(data) != name {
+				t.Errorf("%s: %q %v", name, data, err)
+			}
+		}
+		_, _ = io.WriteString(w, `{"ok":true,"result":{"message_id":73}}`)
+	}))
+	defer server.Close()
+	thumbnail := telegoutil.FileFromBytes([]byte("thumbnail"), "thumb.jpg")
+	cover := telegoutil.FileFromBytes([]byte("cover"), "cover.jpg")
+	media := &telego.InputMediaVideo{Media: telego.InputFile{FileID: "video"}, Thumbnail: &thumbnail, Cover: &cover}
+	before, err := json.Marshal(media)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := (ui.MediaScreen{Media: media}).Show(t.Context(), screenBot(t, server), ui.Target{ChatID: telego.ChatID{ID: 42}, MessageID: 73})
+	if err != nil || id != 73 {
+		t.Fatal(id, err)
+	}
+	after, err := json.Marshal(media)
+	if err != nil || string(before) != string(after) {
+		t.Fatalf("nested input metadata changed: %s -> %s (%v)", before, after, err)
+	}
+}
