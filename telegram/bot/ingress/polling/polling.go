@@ -11,6 +11,7 @@ import (
 
 	"github.com/mymmrac/telego"
 	"github.com/notrodans/noxrail/telegram/bot/ingress"
+	"github.com/notrodans/noxrail/telegram/bot/ratelimit"
 )
 
 // Client is the Bot API polling operation.
@@ -18,7 +19,8 @@ type Client interface {
 	GetUpdates(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error)
 }
 
-// Options configures long polling and bounded retry backoff. Zero values use defaults.
+// Options configures long polling and bounded local retry backoff. A provider
+// retry-after delay is not capped by MaxBackoff. Zero values use defaults.
 type Options struct {
 	TimeoutSeconds int
 	Limit          int
@@ -67,7 +69,11 @@ func Run(ctx context.Context, client Client, dispatch ingress.Dispatch, opts Opt
 			break
 		}
 		ingress.Report(ctx, opts.OnError, id, err)
-		timer := time.NewTimer(backoff)
+		delay := backoff
+		if retryAfter, ok := ratelimit.RetryAfter(err); ok {
+			delay = max(delay, retryAfter)
+		}
+		timer := time.NewTimer(delay)
 		select {
 		case <-ctx.Done():
 			timer.Stop()

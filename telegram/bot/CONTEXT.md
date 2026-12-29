@@ -7,7 +7,9 @@ entry point (pinned Telego version; upstream marks this method experimental).
 Webhook authenticates the secret header and enforces a configurable body limit.
 Successful dispatch yields HTTP 200; failure yields 500. Invalid requests receive 4xx.
 The polling loop advances its local offset only after successful dispatch and retries
-a failure with bounded backoff, without skipping later updates. Each getUpdates
+a failure with bounded local backoff, without skipping later updates. A positive
+Telegram API 429 delay takes precedence when it exceeds local backoff, even
+above MaxBackoff. Cancellation interrupts the wait. Each getUpdates
 request has a deadline exceeding the long-poll timeout by 10 seconds. Prefer Telego
 WithHTTPClient (standard net/http) for prompt in-flight cancellation; the default
 fasthttp caller honors deadlines, not cancellation of an outstanding call.
@@ -17,6 +19,9 @@ A persistent failure can block polling until resolved. Telegram retains updates 
 a limited time; this contract is not an unlimited delivery guarantee.
 
 Ingress may dispatch an update again; it does not retry individual outgoing calls.
+`ratelimit.RetryAfter(err)` extracts a positive, representable delay from a
+native Telego 429 error, including wrapped errors. Applications own retry
+decisions for outgoing effects and durable retry scheduling.
 A handler should acknowledge a
 deliberately handled business rejection by returning nil. Unexpected error details
 are exposed to an application OnError observer; default logging includes update ID

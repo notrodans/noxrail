@@ -75,6 +75,7 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Native Telego routing
 - [x] Synchronous update dispatch
 - [x] Polling offset acknowledgement
+- [x] Telegram rate limit delay
 - [x] Authenticated webhook ingress
 - [x] Typed callback codec
 - [x] Generic dialogue engine
