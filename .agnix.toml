@@ -1,1 +1,4 @@
 ignore_inline_suppressions = true
+
+[tool_versions]
+codex = "0.180.0"
