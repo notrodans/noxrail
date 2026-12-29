@@ -1,0 +1,17 @@
+profile: default
+
+# Codecov reports its required status externally, not as a workflow job.
+required-checks:
+  - name: quality
+    branches: [main]
+  - name: latest-go
+    branches: [main]
+  - name: compatibility
+    branches: [main]
+  - name: workflow-security
+    branches: [main]
+  - name: vulnerabilities
+    branches: [main]
+
+rules:
+  skipped-required-check: error

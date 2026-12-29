@@ -10,6 +10,8 @@ Go 1.26.12 or newer, [mise](https://mise.jdx.dev/), Git, GNU Make,
 Bash, jq, redis-server and PostgreSQL server binaries are required.
 The pinned development tools live in `mise.toml`;
 GitHub Actions use their official pinned actions. Product Go modules have no tooling dependencies.
+The official govulncheck action installs the latest scanner; local checks use the
+version pinned in `mise.toml`. Both use the live Go vulnerability database.
 
 ```sh
 mise install
@@ -17,8 +19,10 @@ mise run hooks
 mise run check
 ```
 
-The `hk.pkl` hooks run fast staged-file checks before commit and whole-project Go checks
-before push. Hooks are optional; protected GitHub checks enforce the same contracts.
+The `hk.pkl` hooks check staged files before commit and module contracts before push.
+Use the explicit fix task to rewrite formatting. Hooks are optional; protected GitHub
+checks enforce the full gates. `.github/arbitre.yaml` mirrors the required workflow
+jobs; Codecov reports its required patch status separately.
 Use `mise run fix` for explicit formatting. `make check` can also run with the pinned tools
 on PATH.
 

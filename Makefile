@@ -33,9 +33,10 @@ compatibility:
 	@scripts/check-compatibility.sh
 
 workflows:
-	@arbitre --profile correctness
+	@arbitre --no-online
 	@zizmor --offline .github/workflows
 	@shellcheck scripts/*.sh
+	@hk validate
 
 vuln:
 	@scripts/check-modules.sh vuln
@@ -44,7 +45,7 @@ fuzz:
 	@cd telegram/bot && GOWORK=off go test -mod=readonly -run='^$$' -fuzz=FuzzCodecRoundtrip -fuzztime=15s ./callback
 
 docs:
-	@agnix --strict --ignore-inline-suppressions .
+	@agnix --strict .
 	@typos .
 	@rumdl check . --no-cache
 	@lychee --offline --no-progress '**/*.md'
