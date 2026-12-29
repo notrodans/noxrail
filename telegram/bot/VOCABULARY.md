@@ -1,6 +1,7 @@
 # Bot vocabulary
 
 - **Update**: Telegram Bot API event, identified by update_id scoped to its bot.
+- **Rate limit**: Telegram API error 429; a positive retry_after specifies a minimum wait.
 - **Acknowledgement**: HTTP success or next polling request with offset beyond the event.
 - **Callback codec**: typed serializer/deserializer for namespaced inline button payloads.
 - **Session**: typed step, draft data, revision and expiry for one dialogue.

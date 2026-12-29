@@ -3,14 +3,17 @@ package polling
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/mymmrac/telego"
+	"github.com/mymmrac/telego/telegoapi"
 )
 
 type fakeClient struct{ requests []int }
@@ -137,4 +140,95 @@ func TestDispatchBatchApplicationOwnedLoop(t *testing.T) {
 	if page[0].UpdateID != 3 {
 		t.Fatal("caller page mutated")
 	}
+}
+
+type clientFunc func(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error)
+
+func (f clientFunc) GetUpdates(ctx context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
+	return f(ctx, p)
+}
+
+func rateLimit(seconds int) error {
+	return fmt.Errorf("wrapped: %w", &telegoapi.Error{ErrorCode: http.StatusTooManyRequests, Parameters: &telegoapi.ResponseParameters{RetryAfter: seconds}})
+}
+
+func TestRunHonorsRetryAfterWithoutAcknowledgingFailedUpdate(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		started := time.Now()
+		var offsets, seen []int
+		var elapsed []time.Duration
+		f := clientFunc(func(_ context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
+			offsets = append(offsets, p.Offset)
+			elapsed = append(elapsed, time.Since(started))
+			switch len(offsets) {
+			case 1:
+				return nil, rateLimit(3)
+			case 2:
+				return []telego.Update{{UpdateID: 201}, {UpdateID: 202}, {UpdateID: 203}}, nil
+			case 3:
+				return []telego.Update{{UpdateID: 202}, {UpdateID: 203}}, nil
+			default:
+				cancel()
+				return nil, nil
+			}
+		})
+		first := true
+		dispatch := func(_ context.Context, u telego.Update) error {
+			seen = append(seen, u.UpdateID)
+			if u.UpdateID == 202 && first {
+				first = false
+				return rateLimit(5)
+			}
+			return nil
+		}
+		err := Run(ctx, f, dispatch, Options{InitialBackoff: 10 * time.Millisecond, MaxBackoff: 20 * time.Millisecond})
+		if !errors.Is(err, context.Canceled) || !reflect.DeepEqual(offsets, []int{0, 0, 202, 204}) || !reflect.DeepEqual(seen, []int{201, 202, 202, 203}) {
+			t.Fatalf("offsets=%v seen=%v err=%v", offsets, seen, err)
+		}
+		want := []time.Duration{0, 3 * time.Second, 8 * time.Second, 8 * time.Second}
+		if !reflect.DeepEqual(elapsed, want) {
+			t.Fatalf("elapsed=%v want=%v", elapsed, want)
+		}
+	})
+}
+
+func TestRunLocalBackoffIsStillMinimum(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		start := time.Now()
+		calls := 0
+		f := clientFunc(func(_ context.Context, _ *telego.GetUpdatesParams) ([]telego.Update, error) {
+			calls++
+			if calls == 1 {
+				return nil, rateLimit(1)
+			}
+			if time.Since(start) != 2*time.Second {
+				t.Errorf("retry after %s", time.Since(start))
+			}
+			cancel()
+			return nil, nil
+		})
+		if err := Run(ctx, f, func(context.Context, telego.Update) error { return nil }, Options{InitialBackoff: 2 * time.Second, MaxBackoff: 2 * time.Second}); !errors.Is(err, context.Canceled) || calls != 2 {
+			t.Fatal(err, calls)
+		}
+	})
+}
+
+func TestRunCancelsProviderDelay(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+		defer cancel()
+		start := time.Now()
+		calls := 0
+		f := clientFunc(func(_ context.Context, _ *telego.GetUpdatesParams) ([]telego.Update, error) {
+			calls++
+			return nil, rateLimit(60)
+		})
+		if err := Run(ctx, f, func(context.Context, telego.Update) error { return nil }, Options{}); !errors.Is(err, context.DeadlineExceeded) || calls != 1 || time.Since(start) != 2*time.Second {
+			t.Fatalf("err=%v calls=%d elapsed=%s", err, calls, time.Since(start))
+		}
+	})
 }
