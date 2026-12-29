@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.2.0
+
 - Preserve safe socket, syscall and DNS error causes in HTTP transport diagnostics.
 - Add an optional strict HTTP caller with bounded responses and streamed uploads.
 - Respect Telegram retry-after in polling; expose a native error delay helper.
