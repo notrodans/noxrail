@@ -18,6 +18,26 @@ go get github.com/notrodans/noxrail/telegram/store/bbolt@latest
 go get github.com/notrodans/noxrail/telegram/store/redis@latest
 ```
 
+## Quick start
+
+Use the native Telego router with Noxrail's default HTTP client and polling runtime:
+
+```go
+client, err := bot.New(token)
+if err != nil {
+    return err
+}
+root := &telegohandler.HandlerGroup{}
+root.Use(middleware.Recover)
+root.HandleMessage(handleMessage, telegohandler.AnyMessageWithText())
+return bot.RunPolling(ctx, client, root)
+```
+
+Import `bot` from `github.com/notrodans/noxrail/telegram/bot`, `middleware` from its
+`middleware` package, and `telegohandler` from Telego. The application supplies the
+token, context and native message handler. See the [echo example](telegram/bot/examples/echo/main.go)
+for a complete runnable process. Use `runtime.Run` for custom polling or webhook options.
+
 ## Develop
 
 Run the repository quality gates from its root:

@@ -6,7 +6,6 @@ import (
 	"errors"
 	"flag"
 	"log"
-	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/mymmrac/telego"
 	"github.com/mymmrac/telego/telegohandler"
+	"github.com/notrodans/noxrail/telegram/bot"
 	"github.com/notrodans/noxrail/telegram/bot/callback"
 	"github.com/notrodans/noxrail/telegram/bot/dialogue"
 	"github.com/notrodans/noxrail/telegram/bot/dialogue/memory"
@@ -76,7 +76,7 @@ func main() {
 }
 
 func run(ctx context.Context, opts botruntime.Options) error {
-	bot, err := telego.NewBot(os.Getenv("TELEGRAM_TOKEN"), telego.WithHTTPClient(&http.Client{Timeout: 45 * time.Second}), telego.WithDiscardLogger())
+	bot, err := bot.New(os.Getenv("TELEGRAM_TOKEN"))
 	if err != nil {
 		return err
 	}
@@ -209,7 +209,14 @@ func run(ctx context.Context, opts botruntime.Options) error {
 		}
 		return answer(c, q.ID, "Draft canceled.")
 	}, func(c *telegohandler.Context, q telego.CallbackQuery, _ error) error {
-		return answer(c, q.ID, "This button is not valid.")
+		// This rejection has no business operation to retry. UI feedback is
+		// best-effort and must not keep the invalid update in the polling queue.
+		feedbackCtx, cancel := context.WithTimeout(c, 2*time.Second)
+		defer cancel()
+		if err := answer(feedbackCtx, q.ID, "This button is not valid."); err != nil {
+			log.Printf("callback feedback failed: %T", err)
+		}
+		return nil
 	}), codec.Predicate())
 	return botruntime.Run(ctx, bot, root, opts)
 }

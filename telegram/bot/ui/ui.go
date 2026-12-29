@@ -1,4 +1,4 @@
-// Package ui builds small stateless native Telegram inline keyboards.
+// Package ui provides stateless text screens and native Telegram inline keyboards.
 package ui
 
 import (
@@ -29,7 +29,7 @@ func Pagination(page, pages int, codec callback.Codec[int]) (telego.InlineKeyboa
 		row = append(row, b)
 	}
 	if len(row) == 0 {
-		return telego.InlineKeyboardMarkup{}, nil
+		return telego.InlineKeyboardMarkup{InlineKeyboard: [][]telego.InlineKeyboardButton{}}, nil
 	}
 	return telego.InlineKeyboardMarkup{InlineKeyboard: [][]telego.InlineKeyboardButton{row}}, nil
 }

@@ -94,12 +94,25 @@ const (
 	maxTimeoutSeconds = int64((time.Duration(math.MaxInt64) - responseGrace) / time.Second)
 )
 
-func pollOnce(ctx context.Context, client Client, dispatch ingress.Dispatch, params telego.GetUpdatesParams, offset int) (next, failedID int, err error) {
-	params.Offset = offset
+// Fetch retrieves one page with the supplied native parameters, allowing ten
+// seconds beyond the requested long-poll timeout (including zero for short
+// polling). An earlier context deadline takes precedence. The request confirms
+// updates below the supplied offset, but does not dispatch the returned page or
+// advance the offset. Negative offsets, which discard buffered updates, are not
+// supported. Errors from the client are returned unchanged, without retry.
+func Fetch(ctx context.Context, client Client, params telego.GetUpdatesParams) ([]telego.Update, error) {
+	if client == nil || params.Timeout < 0 || int64(params.Timeout) > maxTimeoutSeconds || params.Offset < 0 || params.Limit < 0 || params.Limit > 100 {
+		return nil, errors.New("polling: invalid fetch parameters")
+	}
 	// The SDK default fasthttp caller honors deadlines, but not in-flight cancellation.
 	requestCtx, cancel := context.WithTimeout(ctx, time.Duration(params.Timeout)*time.Second+responseGrace)
-	batch, err := client.GetUpdates(requestCtx, &params)
-	cancel()
+	defer cancel()
+	return client.GetUpdates(requestCtx, &params)
+}
+
+func pollOnce(ctx context.Context, client Client, dispatch ingress.Dispatch, params telego.GetUpdatesParams, offset int) (next, failedID int, err error) {
+	params.Offset = offset
+	batch, err := Fetch(ctx, client, params)
 	if err != nil {
 		return offset, 0, err
 	}
