@@ -78,9 +78,17 @@ Use `-sync-commands` with FAQ or Dice to publish command menus explicitly.
 Enable inline mode in BotFather before running Inline search. Tests use scripted
 HTTP Bot API fixtures instead of real Telegram credentials.
 
-For local rebuilds and graceful restarts, run `mise run dev` with a dedicated
-development bot. The optional pinned [Air](https://github.com/air-verse/air)
-profile uses the echo example and allows its shutdown budget before forced termination.
+Use the pinned [Air](https://github.com/air-verse/air) profile with a dedicated
+development bot. Run one dev watcher at a time:
+
+```sh
+mise run dev      # Echo
+mise run dev faq  # Select another example
+```
+
+Air watches bot source and Go module/workspace files. It restarts only the selected
+example and allows the default shutdown budget before forced termination.
+Use `mise run dev --help` for available examples.
 
 The examples use the native Telego HTTP caller with a standard context-aware HTTP client.
 Start only one ingress per bot. For webhook mode, configure a publicly accessible HTTPS
