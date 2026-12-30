@@ -128,6 +128,7 @@ GOWORK=off go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
   commands, localization, typed callbacks, dialogue engine, middleware, diagnostics,
   UI, albums, Mini App authentication and test fixtures.
 - [payments/core](payments/core/CONTEXT.md): independent financial facts and correlation.
+- [payments/store/postgres](payments/store/postgres/CONTEXT.md): durable financial persistence.
 - [telegram/mtproto](telegram/mtproto/CONTEXT.md): native MTProto client and session storage.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
@@ -347,11 +348,11 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Confirmed receipt facts
 - [x] Match receipt evidence
 - [x] Full refund evidence
-- [ ] PostgreSQL financial store
-- [ ] Atomic receipt retention
-- [ ] Guard duplicate allocation
-- [ ] Persist invoice dispatch
-- [ ] Record refund observations
+- [x] PostgreSQL financial store
+- [x] Atomic receipt retention
+- [x] Guard duplicate allocation
+- [x] Persist invoice dispatch
+- [x] Record refund observations
 - [ ] Native Stars integration
 - [ ] Verify xRocket webhooks
 - [ ] Reconcile xRocket receipts
