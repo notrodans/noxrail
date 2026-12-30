@@ -127,24 +127,21 @@ func TestMenuTranslationAndNativeMetadata(t *testing.T) {
 		{},
 		{BotCommand: telego.BotCommand{Command: strings.Repeat("x", 33), Description: "x"}},
 		{BotCommand: telego.BotCommand{Command: "Start", Description: "x"}},
-		{BotCommand: telego.BotCommand{Command: "valid"}},
-		{BotCommand: telego.BotCommand{Command: "valid", Description: strings.Repeat("я", 257)}},
 		{BotCommand: telego.BotCommand{Command: "valid", Description: string([]byte{0xff})}},
-		{BotCommand: telego.BotCommand{Command: "valid", Description: "x"}, Translations: map[string]string{"ru": ""}},
 	} {
 		if _, err = (command.Set{bad}).Menu("ru"); err == nil {
 			t.Fatalf("accepted invalid definition %#v", bad)
 		}
 	}
-	if _, err = set.Menu("ru-RU"); err == nil {
-		t.Fatal("accepted invalid language")
+	if menu, err = set.Menu("ru-RU"); err != nil || menu[0].Description != "Start" {
+		t.Fatal(menu, err)
 	}
 	large := make(command.Set, 101)
 	for i := range large {
 		large[i].BotCommand = telego.BotCommand{Command: "c" + strconv.Itoa(i), Description: "x"}
 	}
-	if _, err = large.Menu(""); err == nil {
-		t.Fatal("accepted oversized menu")
+	if menu, err = large.Menu(""); err != nil || len(menu) != len(large) {
+		t.Fatal(len(menu), err)
 	}
 }
 
@@ -230,19 +227,36 @@ func TestSyncPreservesProviderError(t *testing.T) {
 	}
 }
 
-func TestSyncRejectsInvalidMenuBeforeIO(t *testing.T) {
+func TestSyncDelegatesProviderMenuValidation(t *testing.T) {
+	long := strings.Repeat("я", 257)
+	set := command.Set{{BotCommand: telego.BotCommand{Command: "start", Description: long}}}
+	calls := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		t.Error("invalid menu reached Telegram")
+		calls++
+		method := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		if method == "getMyCommands" {
+			_, _ = io.WriteString(w, `{"ok":true,"result":[]}`)
+			return
+		}
+		var params telego.SetMyCommandsParams
+		if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
+			t.Error(err)
+			return
+		}
+		if method != "setMyCommands" || params.LanguageCode != "ru-RU" || len(params.Commands) != 1 || params.Commands[0].Description != long {
+			t.Errorf("unexpected native request: %s %+v", method, params)
+		}
 		w.WriteHeader(http.StatusBadRequest)
+		_, _ = io.WriteString(w, `{"ok":false,"error_code":400,"description":"Bad Request"}`)
 	}))
 	defer server.Close()
 	bot, err := telego.NewBot(token, telego.WithAPIServer(server.URL), telego.WithHTTPClient(server.Client()))
 	if err != nil {
 		t.Fatal(err)
 	}
-	set := command.Set{{BotCommand: telego.BotCommand{Command: "start", Description: "Start"}}}
-	if err := set.Sync(t.Context(), bot, nil, "ru-RU"); err == nil {
-		t.Fatal("invalid language accepted")
+	var apiErr *telegoapi.Error
+	if err := set.Sync(t.Context(), bot, nil, "ru-RU"); !errors.As(err, &apiErr) || apiErr.ErrorCode != http.StatusBadRequest || calls != 2 {
+		t.Fatal(err, calls)
 	}
 }
 

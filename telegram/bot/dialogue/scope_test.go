@@ -32,6 +32,7 @@ func TestScopeNativeUpdate(t *testing.T) {
 		{CallbackQuery: &telego.CallbackQuery{From: q.From, InlineMessageID: "inline"}},
 		{CallbackQuery: &telego.CallbackQuery{From: q.From, Message: &telego.InaccessibleMessage{Chat: m.Chat, MessageID: 73}}},
 		{CallbackQuery: &telego.CallbackQuery{From: q.From, Message: &telego.Message{Chat: m.Chat}}},
+		{CallbackQuery: &telego.CallbackQuery{From: q.From, Message: (*telego.Message)(nil)}},
 	} {
 		if key, ok := scope.Update(invalid); ok {
 			t.Fatal(key)

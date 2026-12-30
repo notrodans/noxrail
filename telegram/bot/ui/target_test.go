@@ -32,7 +32,7 @@ func TestNativeTargets(t *testing.T) {
 	}
 	for _, q := range []telego.CallbackQuery{
 		{InlineMessageID: "inline"}, {Message: &telego.InaccessibleMessage{Chat: m.Chat, MessageID: 73}},
-		{Message: &telego.Message{Chat: m.Chat}},
+		{Message: &telego.Message{Chat: m.Chat}}, {Message: (*telego.Message)(nil)},
 	} {
 		if target, ok := ui.EditTarget(q); ok {
 			t.Fatal(target)

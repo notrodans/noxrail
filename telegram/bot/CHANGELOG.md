@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Defer native polling and command menu constraints to Telegram where no local invariant depends on them.
+- Derive the media discriminator from its native Go type.
+
 ## v0.3.0
 
 - Derive ordinary dialogue keys and screen targets from native updates.

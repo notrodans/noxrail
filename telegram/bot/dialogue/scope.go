@@ -24,10 +24,11 @@ func (s Scope) Message(m telego.Message) (Key, bool) {
 // Callback derives the key of the actor who pressed an ordinary accessible
 // message's button, not the sender of the bot message.
 func (s Scope) Callback(q telego.CallbackQuery) (Key, bool) {
-	if q.Message == nil || !q.Message.IsAccessible() || q.Message.Message() == nil || q.Message.GetMessageID() <= 0 {
+	m, ok := q.Message.(*telego.Message)
+	if !ok || m == nil || m.MessageID <= 0 {
 		return Key{}, false
 	}
-	return s.key(*q.Message.Message(), q.From.ID)
+	return s.key(*m, q.From.ID)
 }
 
 // Update accepts ordinary incoming messages and callback queries only.

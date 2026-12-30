@@ -15,10 +15,10 @@ func SendTarget(m telego.Message) (Target, bool) {
 // callback. It rejects inline, inaccessible and unsupported business messages
 // instead of accidentally sending a new message.
 func EditTarget(q telego.CallbackQuery) (Target, bool) {
-	if q.Message == nil || !q.Message.IsAccessible() || q.Message.Message() == nil {
+	m, ok := q.Message.(*telego.Message)
+	if !ok || m == nil {
 		return Target{}, false
 	}
-	m := q.Message.Message()
 	target, ok := SendTarget(*m)
 	if !ok || m.MessageID <= 0 {
 		return Target{}, false

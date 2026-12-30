@@ -22,8 +22,8 @@ func TestMediaScreenNativeWire(t *testing.T) {
 		media                    telego.InputMedia
 		custom                   string
 	}{
-		{"sendPhoto", "photo", "photo", &telego.InputMediaPhoto{Media: file, Caption: "Hello", HasSpoiler: true}, "has_spoiler"},
-		{"sendVideo", "video", "video", &telego.InputMediaVideo{Media: file, Caption: "Hello", SupportsStreaming: true}, "supports_streaming"},
+		{"sendPhoto", "photo", "photo", &telego.InputMediaPhoto{Type: "video", Media: file, Caption: "Hello", HasSpoiler: true}, "has_spoiler"},
+		{"sendVideo", "video", "video", &telego.InputMediaVideo{Type: "photo", Media: file, Caption: "Hello", SupportsStreaming: true}, "supports_streaming"},
 		{"sendAnimation", "animation", "animation", &telego.InputMediaAnimation{Media: file, Caption: "Hello", HasSpoiler: true}, "has_spoiler"},
 		{"sendAudio", "audio", "audio", &telego.InputMediaAudio{Media: file, Caption: "Hello", Title: "Sample"}, "title"},
 		{"sendDocument", "document", "document", &telego.InputMediaDocument{Media: file, Caption: "Hello", DisableContentTypeDetection: true}, "disable_content_type_detection"},
@@ -183,8 +183,6 @@ func TestMediaScreenInvalidInput(t *testing.T) {
 		nil, (*telego.InputMediaPhoto)(nil), (*telego.InputMediaVideo)(nil),
 		(*telego.InputMediaAnimation)(nil), (*telego.InputMediaAudio)(nil),
 		(*telego.InputMediaDocument)(nil), (*telego.InputMediaLivePhoto)(nil),
-		&telego.InputMediaPhoto{Type: "video"},
-		&telego.InputMediaVideo{Type: "photo"},
 		&telego.InputMediaPhoto{},
 	} {
 		if _, err := (ui.MediaScreen{Media: media}).Show(t.Context(), bot, target); err == nil {

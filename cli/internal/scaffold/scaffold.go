@@ -55,7 +55,8 @@ func Run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return err
 	}
-	if flags.NArg() != 1 || (*module == "" && !*nested) || (*module != "" && *nested) {
+	standalone := *module != ""
+	if flags.NArg() != 1 || standalone == *nested {
 		return errors.New(usage)
 	}
 	dir, err := generate(ctx, flags.Arg(0), *module, *nested)
