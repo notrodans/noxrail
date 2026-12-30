@@ -14,5 +14,9 @@ remain application-owned. Contracts and invariants live beside each module.
 This root describes only common
 composition and dependency boundaries.
 
+The MTProto module owns native gotd client construction, sequential sign-in and
+private session storage. It is independent of HTTP Bot API and dialogue storage.
+Applications own account identity, session leases and external-effect policy.
+
 The CLI module generates application-owned source and development configuration.
 Applications do not import the CLI.

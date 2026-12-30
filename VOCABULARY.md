@@ -6,3 +6,5 @@
 - **Handler**: native Telego operation triggered by an incoming update.
 - **Dialogue**: user interaction/presentation state, distinct from business state.
 - **Store**: adapter that persists a dialogue record and enforces atomic revision checks.
+- **MTProto client**: native gotd client with one explicit lifetime.
+- **Authorization session**: Telegram credentials persisted by the MTProto client.

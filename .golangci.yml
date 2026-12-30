@@ -43,6 +43,10 @@ linters:
           list-mode: strict
           files: ["**/telegram/bot/**"]
           allow: ["$gostd", "github.com/mymmrac/telego$", "github.com/mymmrac/telego/", "github.com/notrodans/noxrail/telegram/bot$", "github.com/notrodans/noxrail/telegram/bot/"]
+        mtproto:
+          list-mode: strict
+          files: ["**/telegram/mtproto/**"]
+          allow: ["$gostd", "github.com/gotd/td/", "github.com/notrodans/noxrail/telegram/mtproto$", "github.com/notrodans/noxrail/telegram/mtproto/"]
         examples:
           list-mode: strict
           files: ["**/examples/**"]
