@@ -11,6 +11,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -83,7 +84,7 @@ func TestRecoveryAndReconciliation(t *testing.T) {
 			w.WriteHeader(404)
 		}
 	})
-	if _, err := c.CreateInvoice(t.Context(), intent(c), time.Hour); !errors.Is(err, io.ErrUnexpectedEOF) {
+	if _, err := c.CreateInvoice(t.Context(), intent(c), time.Hour); !errors.Is(err, io.ErrUnexpectedEOF) || !strings.Contains(err.Error(), "unexpected EOF") {
 		t.Fatalf("lost cause %v", err)
 	}
 	restarted, err := newClient(t.Context(), Testnet, token, c.baseURL, c.http.Transport)
@@ -243,10 +244,55 @@ func TestPaymentEvidence(t *testing.T) {
 	if match, err := payments.MatchReceipt(intent(c), nil, *fact); err != nil || match != payments.Mismatched {
 		t.Fatalf("true mismatched receipt lost %v %v", match, err)
 	}
-	tx.Payer.TelegramID = "not-id"
+	tx.Payer.TelegramID = "00042"
 	fact, err = page.Receipt(0)
-	if err != nil || fact.Payer != "" {
-		t.Fatal("invalid payer inferred")
+	if err != nil || fact == nil || fact.Payer != "00042" {
+		t.Fatal("provider payer identity was changed", fact, err)
+	}
+}
+
+func TestChainEvidenceWithOptionalTransactionFields(t *testing.T) {
+	const chainPayment = `{"status":"paid","finalizedAt":"2026-04-29T10:30:00Z","payAmount":"10.00","payCurrency":"USDT","receiveAmount":"9.80","receiveCurrency":"USDT","transactions":[{"id":"chain-1","type":"blockchain","status":"confirmed","tx":{"network":"TON","txHash":"fixture-hash","status":"confirmed","currency":"USDT","amount":"10"}}]}`
+	c := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/invoice" {
+			respond(w, invoiceJSON)
+			return
+		}
+		respond(w, `{"items":[`+chainPayment+`],"pagination":{"next":null}}`)
+	})
+	invoice, err := c.Recover(t.Context(), intent(c))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tt := range []struct {
+		name             string
+		amount, currency *string
+		match            bool
+	}{
+		{name: "chain only", match: true},
+		{name: "optional amount", amount: ptr("10.000"), match: true},
+		{name: "optional currency", currency: ptr("USDT"), match: true},
+		{name: "contradictory amount", amount: ptr("9")},
+		{name: "contradictory currency", currency: ptr("TON")},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			page, err := c.Payments(t.Context(), invoice.Fact, nil, 100)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tx := &page.Items[0].Transactions[0]
+			tx.PayAmount, tx.PayCurrency = tt.amount, tt.currency
+			receipt, err := page.Receipt(0)
+			if err != nil || (receipt != nil) != tt.match {
+				t.Fatalf("receipt %+v, error %v", receipt, err)
+			}
+			if tt.match {
+				match, err := payments.MatchReceipt(intent(c), &invoice.Fact, *receipt)
+				if err != nil || match != payments.Matched || receipt.Key.ID != "blockchain:chain-1" {
+					t.Fatalf("match %v, receipt %+v, error %v", match, receipt, err)
+				}
+			}
+		})
 	}
 }
 
@@ -276,6 +322,15 @@ func TestWebhookHints(t *testing.T) {
 	again, err := v.Verify(body, "v1", next, sign("secret", next, body), later)
 	if err != nil || *hint != *again {
 		t.Fatal("retry changed hint identity")
+	}
+	// Signature verification uses the exact timestamp bytes, not its formatting.
+	padded := "0" + stamp
+	again, err = v.Verify(body, "v1", padded, sign("secret", padded, body), now)
+	if err != nil || *hint != *again {
+		t.Fatal("equivalent freshly signed timestamp rejected", err)
+	}
+	if _, err := v.Verify(body, "v1", padded, sign("secret", stamp, body), now); err == nil {
+		t.Fatal("modified signed timestamp accepted")
 	}
 	payment := []byte(strings.ReplaceAll(strings.ReplaceAll(string(body), "delivery", "delivery2"), "invoice_status_changed", "payment_status_changed"))
 	other, err := v.Verify(payment, "v1", stamp, sign("secret", stamp, payment), now)
@@ -343,8 +398,70 @@ func TestHTTPFailures(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := c.Recover(ctx, intent(c)); !errors.Is(err, context.Canceled) {
+	if _, err := c.Recover(ctx, intent(c)); !errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), "context canceled") {
 		t.Fatalf("lost canceled cause: %v", err)
+	}
+}
+
+func TestDefaultTransportCancellation(t *testing.T) {
+	started := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/v1/app-info" {
+			respond(w, `{"id":"merchant"}`)
+			return
+		}
+		close(started)
+		<-r.Context().Done()
+	}))
+	defer server.Close()
+	client, err := newClient(t.Context(), Testnet, token, server.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.CloseIdleConnections()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Second)
+	defer cancel()
+	result := make(chan error, 1)
+	go func() {
+		_, err := client.Recover(ctx, intent(client))
+		result <- err
+	}()
+	select {
+	case <-started:
+		cancel()
+	case <-ctx.Done():
+		t.Fatal("request never reached fixture")
+	}
+	if err := <-result; !errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), "context canceled") {
+		t.Fatalf("in-flight cancellation lost: %v", err)
+	}
+}
+
+func TestRequestDiagnostics(t *testing.T) {
+	c := &Client{token: token}
+	cause := errors.New("connection refused")
+	endpoint := "https://pay.api.testnet.xrocket.exchange/api/v1/invoice?clientInvoiceId=private-intent"
+	reflected := fmt.Errorf("%w: %s with %s", cause, endpoint, token)
+	native := &url.Error{Op: "Get", URL: endpoint, Err: reflected}
+	for _, entry := range []struct {
+		cause  error
+		detail string
+	}{
+		{context.DeadlineExceeded, "context deadline exceeded"},
+		{io.ErrUnexpectedEOF, "unexpected EOF"},
+		{native, "connection refused"},
+	} {
+		err := c.failure("request", entry.cause)
+		if !errors.Is(err, entry.cause) || !strings.Contains(err.Error(), entry.detail) {
+			t.Fatalf("error lost cause: %v", err)
+		}
+		if strings.Contains(err.Error(), token) || strings.Contains(err.Error(), "private-intent") {
+			t.Fatalf("error exposes request details: %v", err)
+		}
+	}
+	err := c.failure("request", native)
+	if !errors.Is(err, cause) || !errors.Is(err, native) {
+		t.Fatal("native error chain lost")
 	}
 }
 

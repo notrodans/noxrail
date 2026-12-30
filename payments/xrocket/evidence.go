@@ -2,7 +2,6 @@ package xrocket
 
 import (
 	"errors"
-	"strconv"
 	"time"
 
 	payments "github.com/notrodans/noxrail/payments/core"
@@ -20,23 +19,31 @@ func (page PaymentPage) Receipt(index int) (*payments.Receipt, error) {
 		return nil, nil
 	}
 	tx := p.Transactions[0]
-	if tx.Status != "confirmed" || tx.ID == "" || tx.PayAmount == nil || tx.PayCurrency == nil {
+	if tx.Status != "confirmed" || tx.ID == "" {
 		return nil, nil
 	}
 	amount, err := payments.NewAmount(p.PayCurrency, p.PayAmount)
 	if err != nil {
 		return nil, err
 	}
-	individual, err := payments.NewAmount(*tx.PayCurrency, *tx.PayAmount)
-	if err != nil {
-		return nil, err
-	}
-	if amount != individual {
+	// The aggregate already gives the gross. When individual fields are
+	// present, they must not contradict it; a blockchain record can supply
+	// the same evidence when these optional fields are absent.
+	if tx.PayCurrency != nil && *tx.PayCurrency != amount.Currency {
 		return nil, nil
+	}
+	if tx.PayAmount != nil {
+		individual, err := payments.NewAmount(amount.Currency, *tx.PayAmount)
+		if err != nil {
+			return nil, err
+		}
+		if amount != individual {
+			return nil, nil
+		}
 	}
 	switch tx.Type {
 	case "internal":
-		if tx.Tx != nil {
+		if tx.Tx != nil || tx.PayAmount == nil || tx.PayCurrency == nil {
 			return nil, nil
 		}
 	case "blockchain":
@@ -55,9 +62,7 @@ func (page PaymentPage) Receipt(index int) (*payments.Receipt, error) {
 	}
 	payer := ""
 	if tx.Payer != nil {
-		if id, e := strconv.ParseInt(tx.Payer.TelegramID, 10, 64); e == nil && id > 0 && id < 1<<52 && strconv.FormatInt(id, 10) == tx.Payer.TelegramID {
-			payer = tx.Payer.TelegramID
-		}
+		payer = tx.Payer.TelegramID
 	}
 	fact := payments.Receipt{
 		Key:           payments.PaymentKey{Account: page.invoice.Account, ID: tx.Type + ":" + tx.ID},

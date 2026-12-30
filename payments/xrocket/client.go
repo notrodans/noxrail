@@ -8,8 +8,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -61,9 +61,8 @@ func newClient(ctx context.Context, env Environment, token, endpoint string, tra
 	}
 	if transport == nil {
 		transport = &http.Transport{
-			DialContext:         (&net.Dialer{Timeout: 10 * time.Second}).DialContext,
-			TLSHandshakeTimeout: 10 * time.Second, ResponseHeaderTimeout: 10 * time.Second,
-			MaxResponseHeaderBytes: 64 << 10, IdleConnTimeout: 90 * time.Second,
+			MaxResponseHeaderBytes: 64 << 10,
+			IdleConnTimeout:        90 * time.Second,
 		}
 	}
 	c := &Client{
@@ -102,19 +101,33 @@ type HTTPError struct {
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("xRocket HTTP status %d", e.Status) }
 
-// requestError retains original causes for errors.Is/As without printing URLs or reflected data.
+// requestError preserves the original cause and exposes a redacted diagnostic.
 type requestError struct {
-	stage string
-	cause error
+	message string
+	cause   error
 }
 
-func (e *requestError) Error() string { return "xRocket " + e.stage + " failed" }
+func (e *requestError) Error() string { return e.message }
 func (e *requestError) Unwrap() error { return e.cause }
+
+func (c *Client) failure(stage string, cause error) error {
+	detail := cause.Error()
+	var request *url.Error
+	if errors.As(cause, &request) {
+		// net/http attaches the request URL, including private lookup IDs.
+		detail = request.Err.Error()
+		if request.URL != "" {
+			detail = strings.ReplaceAll(detail, request.URL, "[redacted URL]")
+		}
+	}
+	detail = strings.ReplaceAll(detail, c.token, "[redacted]")
+	return &requestError{message: "xRocket " + stage + ": " + detail, cause: cause}
+}
 
 func (c *Client) request(ctx context.Context, method, path string, body []byte, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, c.baseURL+path, bytes.NewReader(body))
 	if err != nil {
-		return &requestError{"construct request", err}
+		return c.failure("construct request", err)
 	}
 	req.GetBody = nil // never replay a write
 	req.Header.Set("Authorization", "Bearer "+c.token)
@@ -124,12 +137,12 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return &requestError{"request", err}
+		return c.failure("request", err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
 	if err != nil {
-		return &requestError{"read response", err}
+		return c.failure("read response", err)
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		failure := &HTTPError{Status: resp.StatusCode}
@@ -153,7 +166,7 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 		return errors.New("invalid xRocket response encoding")
 	}
 	if err := json.Unmarshal(data, out); err != nil {
-		return &requestError{"decode response", err}
+		return c.failure("decode response", err)
 	}
 	return nil
 }

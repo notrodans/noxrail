@@ -39,7 +39,7 @@ func (v WebhookVerifier) Verify(body []byte, version, timestamp, signature strin
 		return nil, errors.New("unverified xRocket webhook")
 	}
 	millis, err := strconv.ParseInt(timestamp, 10, 64)
-	if err != nil || timestamp != strconv.FormatInt(millis, 10) {
+	if err != nil {
 		return nil, errors.New("invalid xRocket signature timestamp")
 	}
 	signedAt := time.UnixMilli(millis)
