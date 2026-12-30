@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Defer native polling and command menu constraints to Telegram where no local invariant depends on them.
+- Defer provider-owned polling and command menu limits to Telegram.
 - Derive the media discriminator from its native Go type.
 
 ## v0.3.0
