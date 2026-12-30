@@ -4,7 +4,7 @@ go 1.26.12
 
 require (
 	github.com/notrodans/noxrail/telegram/bot v0.2.0
-	modernc.org/sqlite v1.62.0
+	modernc.org/sqlite v1.64.0
 )
 
 require (
