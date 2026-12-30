@@ -8,6 +8,8 @@ modules=$(scripts/modules.sh)
 # including modules which are declared but unused and indirect package imports.
 while IFS= read -r dir; do
     case "$dir" in
+        cli)
+            forbidden='^(github[.]com/notrodans/noxrail/telegram/|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/bot)
             forbidden='^(github[.]com/notrodans/noxrail/telegram/store/|github[.]com/redis/go-redis(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/jackc/pgx(/|$)|modernc[.]org/sqlite(/|$))' ;;
         telegram/store/bbolt)

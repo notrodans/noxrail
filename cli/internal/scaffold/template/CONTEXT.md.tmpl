@@ -1,0 +1,12 @@
+# Context
+
+This bot owns its handlers and application decisions. The runtime handles Telegram
+ingress; the application decides business authorization, durable state and retries.
+
+`main.go` starts the process. `bot` composes the native handlers and runtime.
+Add domain, application and adapter packages when the bot has those responsibilities.
+{{if .Context}}
+The enclosing Go module owns dependency versions and deployment.
+{{else}}
+This Go module owns its dependency versions and deployment.
+{{end -}}

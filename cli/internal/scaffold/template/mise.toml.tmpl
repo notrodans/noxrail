@@ -1,0 +1,15 @@
+min_version = "2026.12.21"
+
+[env]
+_.file = ".env"
+{{if not .Context}}GOWORK = "off"
+{{end}}
+[tasks.dev]
+description = "Rebuild and restart the bot"
+run = "go run github.com/air-verse/air@v1.68.0 -c air.toml"
+
+[tasks.test]
+run = "go test -mod=readonly ./..."
+
+[tasks.build]
+run = "go build -mod=readonly ./..."

@@ -1,0 +1,15 @@
+tmp_dir = ".noxrail/air"
+
+[build]
+cmd = "go build -mod=readonly -o .noxrail/air/bot ."
+entrypoint = [".noxrail/air/bot"]
+include_ext = ["go", "mod", "sum"]
+exclude_dir = [".noxrail", "vendor"]
+exclude_regex = ['_test\.go$']
+delay = 200
+stop_on_error = true
+send_interrupt = true
+kill_delay = "12s"
+
+[misc]
+clean_on_exit = true

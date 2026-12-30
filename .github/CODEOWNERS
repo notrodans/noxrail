@@ -18,4 +18,6 @@
 /.agnix.toml @notrodans
 /_typos.toml @notrodans
 /.gitignore @notrodans
-/dev/ @notrodans
+/**/air.toml @notrodans
+/**/mise.toml @notrodans
+/cli/internal/scaffold/template/ @notrodans

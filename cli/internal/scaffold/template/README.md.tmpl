@@ -1,0 +1,46 @@
+# {{.Name}}
+
+A Telegram bot using Noxrail and native Telego handlers.
+
+## Develop
+
+Use Go 1.26.12 or newer and [mise](https://mise.jdx.dev/).
+{{if .Context}}
+This bot uses the enclosing Go module. Add Noxrail to that module if needed:
+
+```sh
+go get github.com/notrodans/noxrail/telegram/bot@{{.BotVersion}}
+go mod tidy
+```
+
+Run these commands from the enclosing module before developing the bot.
+{{end}}
+From this directory, create `.env` from `.env.example` and set a dedicated
+development token. Use a single ingress per token.
+
+```sh
+cp .env.example .env
+mise run test
+mise run dev
+```
+
+Run without Air using an exported token:
+
+```sh
+{{if not .Context}}GOWORK=off {{end}}go run .
+```
+
+For webhook mode, provide the webhook secret and register the external HTTPS URL
+with Telegram separately.
+
+```sh
+{{if not .Context}}GOWORK=off {{end}}go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
+```
+{{if not .Context}}
+## Container
+
+```sh
+docker build -t {{.Name}} .
+```
+{{end}}
+See [CONTEXT.md](CONTEXT.md) for ownership and [AGENTS.md](AGENTS.md) for development.

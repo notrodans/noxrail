@@ -40,7 +40,8 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
   transitively) on bbolt, go-redis, SQL drivers, MTProto or applications. Store adapters depend
   on the `dialogue.Store` contract; the shared `storetest` suite is test-only.
   Add a new module to `go.work`, specify its dependency policy, and include it
-  in the lint, vulnerability and coverage Actions.
+  in the lint, vulnerability and coverage Actions. The CLI is a development-only
+  module; its integration tests build generated projects against published libraries.
 - Preserve synchronous admission and successful-prefix acknowledgement; test
   durable application recovery separately from Telegram external effects.
   Use local fixtures rather than real Telegram credentials.
