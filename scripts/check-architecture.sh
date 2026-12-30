@@ -12,6 +12,8 @@ while IFS= read -r dir; do
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram/store)(/|$))' ;;
         cli)
             forbidden='^(github[.]com/notrodans/noxrail/telegram/|github[.]com/mymmrac/telego(/|$))' ;;
+        payments/core)
+            forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram|payments/(stars|xrocket|store))(/|$)|github[.]com/jackc/pgx(/|$)|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/mtproto)
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram/(bot|store))(/|$)|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/bot)
@@ -29,9 +31,16 @@ while IFS= read -r dir; do
     if [[ "$dir" != telegram/mtproto ]]; then
         forbidden="$forbidden|^github[.]com/gotd/|^github[.]com/notrodans/noxrail/telegram/mtproto(/|$)"
     fi
+    if [[ "$dir" != payments/core ]]; then
+        forbidden="$forbidden|^github[.]com/notrodans/noxrail/payments(/|$)"
+    fi
     (
         cd "$dir"
         declared=$(GOWORK=off go list -mod=readonly -m -f '{{.Path}}' all)
+        if [[ "$dir" == payments/core && "$declared" != github.com/notrodans/noxrail/payments/core ]]; then
+            echo 'payments/core: external module dependency is forbidden' >&2
+            exit 1
+        fi
         standalone=$(GOWORK=off go list -mod=readonly -deps -f '{{.ImportPath}}' ./...)
         workspace=$(GOWORK="$root/go.work" go list -mod=readonly -deps -f '{{.ImportPath}}' ./...)
         matches=$(printf '%s\n%s\n%s\n' "$declared" "$standalone" "$workspace" | awk -v forbidden="$forbidden" -v own="github.com/notrodans/noxrail/$dir" '$0 ~ forbidden || ($0 ~ /^github[.]com\/notrodans\/noxrail\/examples\// && $0 != own && index($0, own "/") != 1) || ($0 ~ /^github[.]com\/notrodans\// && $0 !~ /^github[.]com\/notrodans\/noxrail(\/|$)/)' | sort -u)

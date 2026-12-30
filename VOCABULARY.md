@@ -8,3 +8,5 @@
 - **Store**: adapter that persists a dialogue record and enforces atomic revision checks.
 - **MTProto client**: native gotd client with one explicit lifetime.
 - **Authorization session**: Telegram credentials persisted by the MTProto client.
+- **Payment intent**: frozen financial terms independent of commercial orders.
+- **Receipt**: confirmed provider payment observation.

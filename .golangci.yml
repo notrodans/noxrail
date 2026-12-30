@@ -43,6 +43,10 @@ linters:
           list-mode: strict
           files: ["**/telegram/bot/**"]
           allow: ["$gostd", "github.com/mymmrac/telego$", "github.com/mymmrac/telego/", "github.com/notrodans/noxrail/telegram/bot$", "github.com/notrodans/noxrail/telegram/bot/"]
+        payments-core:
+          list-mode: strict
+          files: ["**/payments/core/**"]
+          allow: ["$gostd", "github.com/notrodans/noxrail/payments/core$", "github.com/notrodans/noxrail/payments/core/"]
         mtproto:
           list-mode: strict
           files: ["**/telegram/mtproto/**"]
