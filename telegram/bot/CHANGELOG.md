@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## v0.3.0
+
 - Derive ordinary dialogue keys and screen targets from native updates.
 - Automatically bind inline actions to the observed dialogue revision.
 - Provide payload-free and string callback codecs.
@@ -12,7 +14,7 @@
 - Add bounded volatile album aggregation with explicit flush.
 - Verify Mini App launch identity and freshness.
 - Add local runtime readiness and a scripted Bot API test fixture.
-- Provide a localized FAQ example and optional live reload.
+- Provide runnable FAQ, dice, media group and inline search examples with optional live reload.
 - Drain active polling handlers and stop webhook admission during shutdown.
 - Add int64 callback payloads and native typed registration that consumes malformed input.
 - Add stateless text screens with explicit send/edit targets and verified message IDs.
