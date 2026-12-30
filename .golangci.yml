@@ -47,6 +47,10 @@ linters:
           list-mode: strict
           files: ["**/payments/store/postgres/**"]
           allow: ["$gostd", "github.com/jackc/pgx/v5$", "github.com/jackc/pgx/v5/", "github.com/notrodans/noxrail/payments/core$", "github.com/notrodans/noxrail/payments/store/postgres$", "github.com/notrodans/noxrail/payments/store/postgres/"]
+        payments-stars:
+          list-mode: strict
+          files: ["**/payments/stars/**"]
+          allow: ["$gostd", "github.com/mymmrac/telego$", "github.com/mymmrac/telego/", "github.com/notrodans/noxrail/payments/core$", "github.com/notrodans/noxrail/payments/stars$"]
         payments-core:
           list-mode: strict
           files: ["**/payments/core/**"]

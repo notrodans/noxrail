@@ -39,6 +39,12 @@ printf 'package payments\nimport _ "github.com/notrodans/noxrail/telegram/bot/di
 rejects 'payment core imports Telegram' "from list 'payments-core'"     bash -c 'cd "$1/payments/core" && GOWORK="$1/go.work" "$2" run --enable-only=depguard --config "$1/.golangci.yml" ./...' _ "$tmp" "$linter"
 rm "$tmp/payments/core/violation.go"
 
+# Stars implements a provider protocol, not application or storage policy.
+printf 'package stars\nimport _ "github.com/notrodans/noxrail/payments/store/postgres"\n' > "$tmp/payments/stars/violation.go"
+rejects 'Stars imports PostgreSQL' "from list 'payments-stars'" \
+    bash -c 'cd "$1/payments/stars" && GOWORK="$1/go.work" "$2" run --enable-only=depguard --config "$1/.golangci.yml" ./...' _ "$tmp" "$linter"
+rm "$tmp/payments/stars/violation.go"
+
 # An example is an independent consumer, never a dependency of another example.
 printf 'package bot\nimport _ "github.com/notrodans/noxrail/examples/dice/bot"\n' > "$tmp/examples/echo/bot/violation.go"
 (
