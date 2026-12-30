@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Defer provider-owned polling and command menu limits to Telegram.
+- Derive the media discriminator from its native Go type.
+
 ## v0.3.0
 
 - Derive ordinary dialogue keys and screen targets from native updates.

@@ -119,17 +119,19 @@ func (c *Caller) Call(ctx context.Context, endpoint string, data *telegoapi.Requ
 	result := bytes.TrimSpace(envelope.Result)
 	hasResult := len(result) != 0 && !bytes.Equal(result, []byte("null"))
 
-	if success && envelope.Ok && hasResult && (envelope.Error == nil || envelope.ErrorCode == 0 && envelope.Parameters == nil) {
-		if envelope.Error != nil {
-			envelope.Description = redactToken(request.URL, envelope.Description)
-		}
-		return &envelope.Response, nil
+	consistent := envelope.Ok == success && hasResult == success
+	if success {
+		consistent = consistent && (envelope.Error == nil || envelope.ErrorCode == 0 && envelope.Parameters == nil)
+	} else {
+		consistent = consistent && envelope.Error != nil && envelope.ErrorCode == status
 	}
-	if rejection && !envelope.Ok && !hasResult && envelope.Error != nil && envelope.ErrorCode == status {
+	if !consistent {
+		return nil, &failure{message: fmt.Sprintf("transport: inconsistent Bot API envelope (HTTP %d)", status)}
+	}
+	if envelope.Error != nil {
 		envelope.Description = redactToken(request.URL, envelope.Description)
-		return &envelope.Response, nil
 	}
-	return nil, &failure{message: fmt.Sprintf("transport: inconsistent Bot API envelope (HTTP %d)", status)}
+	return &envelope.Response, nil
 }
 
 // failure carries only locally constructed diagnostic text and, where safe,

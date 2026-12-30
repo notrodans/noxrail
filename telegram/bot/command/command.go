@@ -62,16 +62,11 @@ func (s Set) Register(root *telegohandler.HandlerGroup, username string) error {
 
 // Menu returns native command descriptions in declaration order. An empty
 // language selects default descriptions; missing translations fall back to
-// those descriptions. Telegram accepts an ISO 639-1 language code or empty.
+// those descriptions. Telegram validates presentation metadata when Sync
+// applies the menu.
 func (s Set) Menu(language string) ([]telego.BotCommand, error) {
-	if language != "" && (len(language) != 2 || !lowercase(language[0]) || !lowercase(language[1])) {
-		return nil, errors.New("command: invalid menu language")
-	}
 	if err := s.validateNames(); err != nil {
 		return nil, err
-	}
-	if len(s) > 100 {
-		return nil, errors.New("command: at most 100 menu entries")
 	}
 	menu := make([]telego.BotCommand, 0, len(s))
 	for _, def := range s {
@@ -81,8 +76,9 @@ func (s Set) Menu(language string) ([]telego.BotCommand, error) {
 				description = translated
 			}
 		}
-		if !utf8.ValidString(description) || strings.TrimSpace(description) == "" || utf8.RuneCountInString(description) > 256 {
-			return nil, fmt.Errorf("command: invalid description for %q", def.Command)
+		// JSON encoding would replace invalid UTF-8 before Telegram sees it.
+		if !utf8.ValidString(description) {
+			return nil, fmt.Errorf("command: invalid UTF-8 description for %q", def.Command)
 		}
 		entry := def.BotCommand
 		entry.Description = description

@@ -83,6 +83,7 @@ func MatchReceipt(intent Intent, invoice *Invoice, receipt Receipt) (Match, erro
 	if err := receipt.Validate(); err != nil {
 		return "", err
 	}
+	var invoiceID string
 	if invoice != nil {
 		if err := invoice.Validate(); err != nil {
 			return "", err
@@ -90,26 +91,19 @@ func MatchReceipt(intent Intent, invoice *Invoice, receipt Receipt) (Match, erro
 		if !invoice.Matches(intent) {
 			return "", errors.New("bound invoice does not match intent")
 		}
+		invoiceID = invoice.ExternalID
 	}
-	if intent.Account != receipt.Key.Account || intent.Quote != receipt.Amount ||
-		(receipt.ClaimedIntent != "" && receipt.ClaimedIntent != intent.ID) ||
-		(intent.Payer != "" && receipt.Payer != "" && intent.Payer != receipt.Payer) {
+	if intent.Account != receipt.Key.Account || intent.Quote != receipt.Amount {
 		return Mismatched, nil
 	}
-	if invoice != nil && invoice.ExternalID != "" && receipt.InvoiceID != "" &&
-		invoice.ExternalID != receipt.InvoiceID {
+	if !compatibleText(intent.ID, receipt.ClaimedIntent) ||
+		!compatibleText(intent.Payer, receipt.Payer) ||
+		!compatibleText(invoiceID, receipt.InvoiceID) {
 		return Mismatched, nil
 	}
-	if receipt.ClaimedIntent == "" || (intent.Payer != "" && receipt.Payer == "") {
-		return Incomplete, nil
-	}
-	// An external invoice identity requires an authenticated local binding.
-	// Conversely, an expected external invoice ID must be present in the receipt.
-	if invoice == nil || invoice.ExternalID == "" {
-		if receipt.InvoiceID != "" {
-			return Incomplete, nil
-		}
-	} else if receipt.InvoiceID == "" {
+	// After excluding contradictions, unequal invoice IDs mean missing evidence
+	// on either the receipt or the authenticated local binding.
+	if receipt.ClaimedIntent == "" || (intent.Payer != "" && receipt.Payer == "") || invoiceID != receipt.InvoiceID {
 		return Incomplete, nil
 	}
 	return Matched, nil

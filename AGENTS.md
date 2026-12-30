@@ -33,6 +33,9 @@ Noxrail is a multi-module Go monorepo. Read [CONTEXT.md](CONTEXT.md) and
   persistence and concurrency mechanics behind tested operations; keep
   meaningful outcomes and business decisions explicit.
 - Document public contracts, ownership and invariants; avoid comments that restate code.
+- Trust established native contracts. Check untrusted inputs and local invariants at
+  their owning boundaries; do not revalidate provider-owned formats or values that
+  have already been established. Simplify conditions by meaning, not line count.
 - Preserve native Telego routing, ingress acknowledgement and error propagation.
   Register handlers during startup, not concurrently with processing.
 - Keep optional storage dependencies outside `telegram/bot`. Respect module contracts

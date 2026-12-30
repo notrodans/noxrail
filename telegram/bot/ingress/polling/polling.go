@@ -51,8 +51,14 @@ func Run(ctx context.Context, client Client, dispatch ingress.Dispatch, opts Opt
 	if opts.MaxBackoff == 0 {
 		opts.MaxBackoff = 30 * time.Second
 	}
-	if opts.TimeoutSeconds < 1 || int64(opts.TimeoutSeconds) > maxTimeoutSeconds || opts.Limit < 1 || opts.Limit > 100 || opts.InitialOffset < 0 || opts.InitialBackoff <= 0 || opts.MaxBackoff < opts.InitialBackoff {
-		return errors.New("polling: invalid options")
+	if opts.TimeoutSeconds < 1 || int64(opts.TimeoutSeconds) > maxTimeoutSeconds || opts.Limit < 1 || opts.Limit > 100 {
+		return errors.New("polling: invalid request options")
+	}
+	if opts.InitialOffset < 0 {
+		return errors.New("polling: negative initial offset")
+	}
+	if opts.InitialBackoff <= 0 || opts.MaxBackoff < opts.InitialBackoff {
+		return errors.New("polling: invalid backoff")
 	}
 	offset := opts.InitialOffset
 	params := telego.GetUpdatesParams{Timeout: opts.TimeoutSeconds, Limit: opts.Limit, AllowedUpdates: slices.Clone(opts.AllowedUpdates)}
@@ -99,11 +105,16 @@ const (
 // polling). An earlier context deadline takes precedence. The request confirms
 // updates below the supplied offset, but does not dispatch the returned page or
 // advance the offset. Negative offsets, which discard buffered updates, are not
-// supported. Errors from the client are returned unchanged, without retry.
+// supported. The client validates provider-owned parameters such as Limit.
+// Errors from the client are returned unchanged, without retry.
 func Fetch(ctx context.Context, client Client, params telego.GetUpdatesParams) ([]telego.Update, error) {
-	if client == nil || params.Timeout < 0 || int64(params.Timeout) > maxTimeoutSeconds || params.Offset < 0 || params.Limit < 0 || params.Limit > 100 {
+	if client == nil || params.Timeout < 0 || int64(params.Timeout) > maxTimeoutSeconds || params.Offset < 0 {
 		return nil, errors.New("polling: invalid fetch parameters")
 	}
+	return fetch(ctx, client, params)
+}
+
+func fetch(ctx context.Context, client Client, params telego.GetUpdatesParams) ([]telego.Update, error) {
 	// The SDK default fasthttp caller honors deadlines, but not in-flight cancellation.
 	requestCtx, cancel := context.WithTimeout(ctx, time.Duration(params.Timeout)*time.Second+responseGrace)
 	defer cancel()
@@ -112,11 +123,11 @@ func Fetch(ctx context.Context, client Client, params telego.GetUpdatesParams) (
 
 func pollOnce(ctx context.Context, client Client, dispatch ingress.Dispatch, params telego.GetUpdatesParams, offset int) (next, failedID int, err error) {
 	params.Offset = offset
-	batch, err := Fetch(ctx, client, params)
+	batch, err := fetch(ctx, client, params)
 	if err != nil {
 		return offset, 0, err
 	}
-	return DispatchBatch(ctx, dispatch, batch, offset)
+	return dispatchBatch(ctx, dispatch, batch, offset)
 }
 
 // DispatchBatch processes a fetched page sequentially for applications that own
@@ -128,11 +139,15 @@ func DispatchBatch(ctx context.Context, dispatch ingress.Dispatch, batch []teleg
 	if dispatch == nil || offset < 0 {
 		return offset, 0, errors.New("polling: invalid dispatcher or offset")
 	}
+	return dispatchBatch(ctx, dispatch, batch, offset)
+}
+
+func dispatchBatch(ctx context.Context, dispatch ingress.Dispatch, batch []telego.Update, offset int) (next, failedID int, err error) {
 	batch = slices.Clone(batch)
 	// Process the full successful prefix even if a transport returns the batch out of order.
 	slices.SortFunc(batch, func(a, b telego.Update) int { return cmp.Compare(a.UpdateID, b.UpdateID) })
 	for _, update := range batch {
-		if update.UpdateID <= 0 {
+		if update.UpdateID <= 0 || update.UpdateID == math.MaxInt {
 			return offset, 0, errors.New("polling: invalid update ID")
 		}
 		if update.UpdateID < offset {

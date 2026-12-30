@@ -143,6 +143,28 @@ func TestDispatchBatchApplicationOwnedLoop(t *testing.T) {
 	}
 }
 
+func TestDispatchBatchRejectsUnrepresentableOffset(t *testing.T) {
+	next, _, err := DispatchBatch(t.Context(), func(context.Context, telego.Update) error {
+		t.Fatal("an update without a representable acknowledgement must not dispatch")
+		return nil
+	}, []telego.Update{{UpdateID: math.MaxInt}}, 42)
+	if err == nil || next != 42 {
+		t.Fatal(next, err)
+	}
+}
+
+func TestRunRejectsInvalidStartupOptions(t *testing.T) {
+	client := clientFunc(func(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error) {
+		t.Fatal("invalid startup configuration reached Telegram")
+		return nil, nil
+	})
+	for _, opts := range []Options{{Limit: -1}, {Limit: 101}, {InitialOffset: -1}, {InitialBackoff: -time.Second}, {MaxBackoff: -time.Second}} {
+		if err := Run(t.Context(), client, func(context.Context, telego.Update) error { return nil }, opts); err == nil {
+			t.Fatal(opts)
+		}
+	}
+}
+
 type clientFunc func(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error)
 
 func (f clientFunc) GetUpdates(ctx context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
@@ -293,13 +315,30 @@ func TestFetchReturnsClientErrorUnchanged(t *testing.T) {
 	}
 }
 
+func TestFetchDelegatesProviderLimit(t *testing.T) {
+	for _, limit := range []int{-1, 101} {
+		failure := &telegoapi.Error{ErrorCode: http.StatusBadRequest}
+		calls := 0
+		_, err := Fetch(t.Context(), clientFunc(func(_ context.Context, p *telego.GetUpdatesParams) ([]telego.Update, error) {
+			calls++
+			if p.Limit != limit {
+				t.Fatal(p.Limit)
+			}
+			return nil, failure
+		}), telego.GetUpdatesParams{Limit: limit})
+		if !errors.Is(err, failure) || calls != 1 {
+			t.Fatal(err, calls)
+		}
+	}
+}
+
 func TestFetchRejectsInvalidParamsBeforeRequest(t *testing.T) {
 	client := clientFunc(func(context.Context, *telego.GetUpdatesParams) ([]telego.Update, error) {
 		t.Fatal("invalid fetch reached client")
 		return nil, nil
 	})
 	params := []telego.GetUpdatesParams{
-		{Offset: -1}, {Timeout: -1}, {Limit: -1}, {Limit: 101},
+		{Offset: -1}, {Timeout: -1},
 	}
 	if int64(math.MaxInt) > maxTimeoutSeconds {
 		params = append(params, telego.GetUpdatesParams{Timeout: math.MaxInt})

@@ -40,6 +40,9 @@ func TestMatchReceipt(t *testing.T) {
 		{"stars no external ID", func(_ *Intent, i **Invoice, r *Receipt) { (*i).ExternalID, r.InvoiceID = "", "" }, Matched},
 		{"stars before link reply", func(_ *Intent, i **Invoice, r *Receipt) { *i, r.InvoiceID = nil, "" }, Matched},
 		{"unconstrained payer", func(i *Intent, _ **Invoice, r *Receipt) { i.Payer, r.Payer = "", "" }, Matched},
+		{"known unconstrained payer", func(i *Intent, _ **Invoice, _ *Receipt) { i.Payer = "" }, Matched},
+		{"conflict precedes missing claim", func(_ *Intent, _ **Invoice, r *Receipt) { r.ClaimedIntent, r.InvoiceID = "", "other-invoice" }, Mismatched},
+		{"provider ID missing from binding", func(_ *Intent, i **Invoice, _ *Receipt) { (*i).ExternalID = "" }, Incomplete},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			intent, bound, receipt := fixture()

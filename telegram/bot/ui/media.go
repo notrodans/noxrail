@@ -9,7 +9,8 @@ import (
 
 // MediaScreen is the desired content of one non-inline media message. It
 // supports native photo, video, animation, audio, document and live photo
-// media. Use native methods for other message types and delivery options.
+// media. The concrete Go type determines the wire media type. Use native
+// methods for other message types and delivery options.
 // The application owns the content and supplies fresh readers for uploads.
 type MediaScreen struct {
 	Media    telego.InputMedia
@@ -35,7 +36,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 	var err error
 	switch value := s.Media.(type) {
 	case *telego.InputMediaPhoto:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypePhoto) {
+		if value == nil {
 			return 0, errors.New("ui: invalid photo")
 		}
 		m := *value
@@ -49,7 +50,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 			})
 		}
 	case *telego.InputMediaVideo:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypeVideo) {
+		if value == nil {
 			return 0, errors.New("ui: invalid video")
 		}
 		m := *value
@@ -66,7 +67,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 			})
 		}
 	case *telego.InputMediaAnimation:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypeAnimation) {
+		if value == nil {
 			return 0, errors.New("ui: invalid animation")
 		}
 		m := *value
@@ -83,7 +84,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 			})
 		}
 	case *telego.InputMediaAudio:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypeAudio) {
+		if value == nil {
 			return 0, errors.New("ui: invalid audio")
 		}
 		m := *value
@@ -99,7 +100,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 			})
 		}
 	case *telego.InputMediaDocument:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypeDocument) {
+		if value == nil {
 			return 0, errors.New("ui: invalid document")
 		}
 		m := *value
@@ -115,7 +116,7 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 			})
 		}
 	case *telego.InputMediaLivePhoto:
-		if value == nil || !validMediaType(value.Type, telego.MediaTypeLivePhoto) {
+		if value == nil {
 			return 0, errors.New("ui: invalid live photo")
 		}
 		m := *value
@@ -149,10 +150,6 @@ func (s MediaScreen) Show(ctx context.Context, bot *telego.Bot, target Target) (
 		return 0, errors.New("ui: invalid media message receipt")
 	}
 	return message.MessageID, nil
-}
-
-func validMediaType(value, expected string) bool {
-	return value == "" || value == expected
 }
 
 // Native Telego attaches nested file parameters by mutating their metadata.
