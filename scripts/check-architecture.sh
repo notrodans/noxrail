@@ -16,6 +16,8 @@ while IFS= read -r dir; do
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram|payments/(stars|xrocket))(/|$)|github[.]com/mymmrac/telego(/|$)|github[.]com/redis/go-redis(/|$)|modernc[.]org/sqlite(/|$)|go[.]etcd[.]io/bbolt(/|$))' ;;
         payments/stars)
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram|payments/(store|xrocket))(/|$)|github[.]com/jackc/pgx(/|$)|github[.]com/redis/go-redis(/|$)|modernc[.]org/sqlite(/|$)|go[.]etcd[.]io/bbolt(/|$))' ;;
+        payments/xrocket)
+            forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram|payments/(store|stars))(/|$)|github[.]com/mymmrac/telego(/|$)|github[.]com/jackc/pgx(/|$)|github[.]com/redis/go-redis(/|$)|modernc[.]org/sqlite(/|$)|go[.]etcd[.]io/bbolt(/|$))' ;;
         payments/core)
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram|payments/(stars|xrocket|store))(/|$)|github[.]com/jackc/pgx(/|$)|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/mtproto)
@@ -35,7 +37,7 @@ while IFS= read -r dir; do
     if [[ "$dir" != telegram/mtproto ]]; then
         forbidden="$forbidden|^github[.]com/gotd/|^github[.]com/notrodans/noxrail/telegram/mtproto(/|$)"
     fi
-    if [[ "$dir" != payments/core && "$dir" != payments/store/postgres && "$dir" != payments/stars ]]; then
+    if [[ "$dir" != payments/core && "$dir" != payments/store/postgres && "$dir" != payments/stars && "$dir" != payments/xrocket ]]; then
         forbidden="$forbidden|^github[.]com/notrodans/noxrail/payments(/|$)"
     fi
     (

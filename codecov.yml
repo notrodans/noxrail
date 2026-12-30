@@ -20,6 +20,10 @@ coverage:
         target: 90%
         paths:
           - payments/stars/
+      payments-xrocket:
+        target: 90%
+        paths:
+          - payments/xrocket/
       payments-core:
         target: 90%
         paths:

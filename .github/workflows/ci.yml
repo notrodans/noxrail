@@ -54,6 +54,11 @@ jobs:
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: v2.16.0
+          working-directory: payments/xrocket
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
           working-directory: payments/store/postgres
           args: --config ../../../.golangci.yml
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
@@ -142,7 +147,7 @@ jobs:
         with:
           use_oidc: true
           version: v11.4.0
-          files: .tools/coverage/cli.cover.out,.tools/coverage/telegram-bot.cover.out,.tools/coverage/telegram-mtproto.cover.out,.tools/coverage/payments-core.cover.out,.tools/coverage/payments-stars.cover.out,.tools/coverage/payments-store-postgres.cover.out,.tools/coverage/telegram-store-bbolt.cover.out,.tools/coverage/telegram-store-redis.cover.out,.tools/coverage/telegram-store-postgres.cover.out,.tools/coverage/telegram-store-sqlite.cover.out
+          files: .tools/coverage/cli.cover.out,.tools/coverage/telegram-bot.cover.out,.tools/coverage/telegram-mtproto.cover.out,.tools/coverage/payments-core.cover.out,.tools/coverage/payments-stars.cover.out,.tools/coverage/payments-xrocket.cover.out,.tools/coverage/payments-store-postgres.cover.out,.tools/coverage/telegram-store-bbolt.cover.out,.tools/coverage/telegram-store-redis.cover.out,.tools/coverage/telegram-store-postgres.cover.out,.tools/coverage/telegram-store-sqlite.cover.out
           disable_search: true
           disable_telem: true
           fail_ci_if_error: true

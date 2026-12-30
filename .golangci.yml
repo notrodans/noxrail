@@ -51,6 +51,10 @@ linters:
           list-mode: strict
           files: ["**/payments/stars/**"]
           allow: ["$gostd", "github.com/mymmrac/telego$", "github.com/mymmrac/telego/", "github.com/notrodans/noxrail/payments/core$", "github.com/notrodans/noxrail/payments/stars$"]
+        payments-xrocket:
+          list-mode: strict
+          files: ["**/payments/xrocket/**"]
+          allow: ["$gostd", "github.com/notrodans/noxrail/payments/core$", "github.com/notrodans/noxrail/payments/xrocket$"]
         payments-core:
           list-mode: strict
           files: ["**/payments/core/**"]
