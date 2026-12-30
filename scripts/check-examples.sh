@@ -4,19 +4,24 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 root=$PWD
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-printf 'module github.com/notrodans/noxrail/telegram/bot\n\ngo 1.26.12\n' > "$tmp/go.mod"
-mkdir "$tmp/examples"
-(cd cli && GOWORK=off go run -mod=readonly ./cmd/noxrail new bot --context "$tmp/examples/echo")
-for example in "$root"/telegram/bot/examples/*; do
+(cd cli && GOWORK=off go run -mod=readonly ./cmd/noxrail new bot --module github.com/notrodans/noxrail/examples/echo "$tmp/echo")
+version=$(cd "$tmp/echo" && GOWORK=off go list -m -f '{{.Version}}' github.com/notrodans/noxrail/telegram/bot)
+for example in "$root"/examples/*; do
     [[ -d "$example" ]] || continue
-    for name in air.toml mise.toml .env.example .gitignore AGENTS.md VOCABULARY.md; do
-        if ! cmp -s "$tmp/examples/echo/$name" "$example/$name"; then
-            echo "Example $(basename "$example"): $name differs from the bot template" >&2
+    name=$(basename "$example")
+    for file in air.toml mise.toml .env.example .gitignore AGENTS.md VOCABULARY.md Dockerfile .dockerignore; do
+        if ! cmp -s "$tmp/echo/$file" "$example/$file"; then
+            echo "Example $name: $file differs from the bot template" >&2
             exit 1
         fi
     done
+    (
+        cd "$example"
+        [[ "$(GOWORK=off go list -m -f '{{.Path}}')" == "github.com/notrodans/noxrail/examples/$name" ]]
+        [[ "$(GOWORK=off go list -m -f '{{.Version}}' github.com/notrodans/noxrail/telegram/bot)" == "$version" ]]
+    )
 done
-for name in bot/bot.go bot/bot_test.go main.go; do
-    cmp "$tmp/examples/echo/$name" "$root/telegram/bot/examples/echo/$name"
+for name in bot/bot.go bot/bot_test.go main.go go.mod go.sum; do
+    cmp "$tmp/echo/$name" "$root/examples/echo/$name"
 done
-printf 'Example development configuration matches generated projects\n'
+printf 'Standalone examples match generated configuration and pin %s\n' "$version"

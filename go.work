@@ -2,6 +2,12 @@ go 1.26.12
 
 use (
 	./cli
+	./examples/dialogue
+	./examples/dice
+	./examples/echo
+	./examples/faq
+	./examples/inline-search
+	./examples/media-group
 	./telegram/bot
 	./telegram/store/bbolt
 	./telegram/store/postgres

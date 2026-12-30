@@ -8,6 +8,8 @@ modules=$(scripts/modules.sh)
 # including modules which are declared but unused and indirect package imports.
 while IFS= read -r dir; do
     case "$dir" in
+        examples/*)
+            forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram/store)(/|$))' ;;
         cli)
             forbidden='^(github[.]com/notrodans/noxrail/telegram/|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/bot)
@@ -28,7 +30,7 @@ while IFS= read -r dir; do
         declared=$(GOWORK=off go list -mod=readonly -m -f '{{.Path}}' all)
         standalone=$(GOWORK=off go list -mod=readonly -deps -f '{{.ImportPath}}' ./...)
         workspace=$(GOWORK="$root/go.work" go list -mod=readonly -deps -f '{{.ImportPath}}' ./...)
-        matches=$(printf '%s\n%s\n%s\n' "$declared" "$standalone" "$workspace" | awk -v forbidden="$forbidden" '$0 ~ forbidden || ($0 ~ /^github[.]com\/notrodans\// && $0 !~ /^github[.]com\/notrodans\/noxrail(\/|$)/)' | sort -u)
+        matches=$(printf '%s\n%s\n%s\n' "$declared" "$standalone" "$workspace" | awk -v forbidden="$forbidden" -v own="github.com/notrodans/noxrail/$dir" '$0 ~ forbidden || ($0 ~ /^github[.]com\/notrodans\/noxrail\/examples\// && $0 != own && index($0, own "/") != 1) || ($0 ~ /^github[.]com\/notrodans\// && $0 !~ /^github[.]com\/notrodans\/noxrail(\/|$)/)' | sort -u)
         if [[ -n "$matches" ]]; then
             printf '%s: forbidden resolved dependencies:\n%s\n' "$dir" "$matches" >&2
             exit 1

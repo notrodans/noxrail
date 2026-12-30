@@ -4,7 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 linter=$(command -v golangci-lint)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-cp -R cli telegram go.work go.work.sum .golangci.yml scripts "$tmp/"
+cp -R cli examples telegram go.work go.work.sum .golangci.yml scripts "$tmp/"
 
 rejects() {
     local description=$1 expected=$2
@@ -33,6 +33,20 @@ rm "$tmp/telegram/bot/callback/violation.go"
 printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/testkit"\n' > "$tmp/telegram/bot/callback/violation.go"
 rejects 'production imports testkit' "from list 'production-no-test-support'" depguard
 rm "$tmp/telegram/bot/callback/violation.go"
+
+# An example is an independent consumer, never a dependency of another example.
+printf 'package bot\nimport _ "github.com/notrodans/noxrail/examples/dice/bot"\n' > "$tmp/examples/echo/bot/violation.go"
+(
+    cd "$tmp/examples/echo"
+    GOWORK=off go mod edit -require github.com/notrodans/noxrail/examples/dice@v0.0.0 \
+        -replace github.com/notrodans/noxrail/examples/dice=../dice
+    GOWORK=off go mod tidy
+)
+rejects 'example imports another example' 'examples/echo: forbidden resolved dependencies' "$tmp/scripts/check-architecture.sh"
+rm "$tmp/examples/echo/bot/violation.go"
+cp examples/echo/go.mod examples/echo/go.sum "$tmp/examples/echo/"
+rejects 'example is not a release module' 'examples are applications, not released modules' \
+    "$tmp/scripts/check-release.sh" examples/echo v0.1.0
 
 # A transitive optional dependency must fail the graph check independently.
 mkdir -p "$tmp/telegram/bot/internal/probe"
