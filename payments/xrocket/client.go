@@ -4,6 +4,7 @@ package xrocket
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	payments "github.com/notrodans/noxrail/payments/core"
 )
@@ -135,7 +137,7 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 			Type   string `json:"type"`
 			Status int    `json:"status"`
 		}
-		if len(data) <= maxResponse && decodeObject(data, &problem) == nil && problem.Status == resp.StatusCode {
+		if len(data) <= maxResponse && utf8.Valid(data) && json.Unmarshal(data, &problem) == nil && problem.Status == resp.StatusCode {
 			failure.Problem = problem.Type
 		}
 		if seconds, e := strconv.ParseUint(resp.Header.Get("Retry-After"), 10, 64); e == nil && seconds <= uint64((1<<63-1)/time.Second) {
@@ -146,7 +148,11 @@ func (c *Client) request(ctx context.Context, method, path string, body []byte, 
 	if len(data) > maxResponse {
 		return errors.New("xRocket response exceeds size limit")
 	}
-	if err := decodeObject(data, out); err != nil {
+	// Avoid silent replacement of bytes in financial identifiers by encoding/json.
+	if !utf8.Valid(data) {
+		return errors.New("invalid xRocket response encoding")
+	}
+	if err := json.Unmarshal(data, out); err != nil {
 		return &requestError{"decode response", err}
 	}
 	return nil

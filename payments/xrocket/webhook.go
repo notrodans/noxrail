@@ -4,11 +4,13 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"strconv"
 	"time"
+	"unicode/utf8"
 )
 
 type WebhookVerifier struct{ secret string }
@@ -54,7 +56,11 @@ func (v WebhookVerifier) Verify(body []byte, version, timestamp, signature strin
 	if !hmac.Equal(mac.Sum(nil), sig) {
 		return nil, errors.New("invalid xRocket webhook signature")
 	}
-	var envelope struct {
+	// Preserve delivery identifiers rather than silently replacing invalid bytes.
+	if !utf8.Valid(body) {
+		return nil, errors.New("invalid xRocket webhook encoding")
+	}
+	var envelope *struct {
 		ID        string    `json:"id"`
 		Type      string    `json:"type"`
 		Timestamp time.Time `json:"timestamp"`
@@ -66,8 +72,11 @@ func (v WebhookVerifier) Verify(body []byte, version, timestamp, signature strin
 			} `json:"invoice"`
 		} `json:"data"`
 	}
-	if err := decodeObject(body, &envelope); err != nil {
+	if err := json.Unmarshal(body, &envelope); err != nil {
 		return nil, err
+	}
+	if envelope == nil {
+		return nil, errors.New("missing xRocket webhook envelope")
 	}
 	if envelope.Type != "invoice" || (envelope.Data.Event != "invoice_status_changed" && envelope.Data.Event != "payment_status_changed") {
 		return nil, nil

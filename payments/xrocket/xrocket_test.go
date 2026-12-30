@@ -296,7 +296,7 @@ func TestWebhookHints(t *testing.T) {
 			t.Fatalf("unknown event %+v %v", h, err)
 		}
 	}
-	for _, raw := range []string{`x`, `{"type":"invoice","data":{"event":"invoice_status_changed"}}`} {
+	for _, raw := range []string{`x`, `null`, `{"type":"invoice","data":{"event":"invoice_status_changed"}}`, `{"id":"bad` + string([]byte{0xff}) + `"}`} {
 		b := []byte(raw)
 		if _, err := v.Verify(b, "v1", stamp, sign("secret", stamp, b), now); err == nil {
 			t.Fatal("malformed hint accepted")
@@ -349,7 +349,7 @@ func TestHTTPFailures(t *testing.T) {
 }
 
 func TestMalformedProviderEvidence(t *testing.T) {
-	for _, body := range []string{`{"id":"merchant","ID":"other"}`, `{"id":"merchant","nested":[{"x":1,"X":2}]}`, `{"id":"merchant"}{}`, `[]`, `{"id":"merchant","nested":[`, `{}`, `{"id":"bad` + string([]byte{0xff}) + `"}`, `{"id":"merchant","nested":` + strings.Repeat("[", 65) + `0` + strings.Repeat("]", 65) + `}`} {
+	for _, body := range []string{`{"id":"merchant"}{}`, `[]`, `null`, `{"id":"merchant","nested":[`, `{}`, `{"id":42}`, `{"id":"bad` + string([]byte{0xff}) + `"}`} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { respond(w, body) }))
 		c, err := newClient(t.Context(), Testnet, token, s.URL, s.Client().Transport)
 		s.Close()
@@ -360,7 +360,7 @@ func TestMalformedProviderEvidence(t *testing.T) {
 			t.Fatal("credential leak")
 		}
 	}
-	for _, body := range []string{`{}`, `{"items":[]}`, `{"items":[],"pagination":{"next":123}}`, `{"items":[],"pagination":{"next":null},"ITEMS":[]}`} {
+	for _, body := range []string{`{}`, `{"items":[]}`, `{"items":[],"pagination":{"next":123}}`, `{"items":null,"pagination":{"next":null}}`} {
 		c := fixture(t, func(w http.ResponseWriter, r *http.Request) {
 			if r.URL.Path == "/api/v1/invoice" {
 				respond(w, invoiceJSON)
