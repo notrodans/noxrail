@@ -13,3 +13,6 @@ Mini App identity and test helpers. Product authorization, persistence and deplo
 remain application-owned. Contracts and invariants live beside each module.
 This root describes only common
 composition and dependency boundaries.
+
+The CLI module generates application-owned source and development configuration.
+Applications do not import the CLI.

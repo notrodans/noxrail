@@ -35,6 +35,10 @@ linters:
               desc: Store contract helpers are test-only.
             - pkg: github.com/notrodans/noxrail/telegram/bot/testkit
               desc: Bot API fixtures are test-only.
+        cli:
+          list-mode: strict
+          files: ["**/cli/**"]
+          allow: ["$gostd", "github.com/notrodans/noxrail/cli/"]
         bot:
           list-mode: strict
           files: ["**/telegram/bot/**"]

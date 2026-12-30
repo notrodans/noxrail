@@ -19,6 +19,7 @@ architecture:
 
 gate-test:
 	@scripts/test-architecture.sh
+	@scripts/check-examples.sh
 
 test:
 	@scripts/check-modules.sh test

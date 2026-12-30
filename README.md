@@ -37,7 +37,8 @@ return bot.RunPolling(ctx, client, root)
 
 Import `bot` from `github.com/notrodans/noxrail/telegram/bot`, `middleware` from its
 `middleware` package, and `telegohandler` from Telego. The application supplies the
-token, context and native message handler. See the [echo example](telegram/bot/examples/echo/main.go)
+token, context and native message handler.
+See the [echo example](telegram/bot/examples/echo/main.go)
 for a complete runnable process. Use `runtime.Run` for custom polling or webhook options.
 
 ## Develop
@@ -51,61 +52,69 @@ mise run check
 See [CONTRIBUTING.md](CONTRIBUTING.md) for tooling, isolated fixtures, compatibility
 checks and the release process.
 
-## Run an example
+## Create a bot
 
-Set TELEGRAM_TOKEN using a secret source rather than committing it to the repository.
-The examples make real Telegram requests when run with a real token.
+Build the CLI from this checkout:
 
 ```sh
-go run ./telegram/bot/examples/echo -mode polling
-go run ./telegram/bot/examples/dialogue -mode polling
-go run ./telegram/bot/examples/faq
-go run ./telegram/bot/examples/dice
-go run ./telegram/bot/examples/media-group
-go run ./telegram/bot/examples/inline-search
+go install ./cli/cmd/noxrail
 ```
 
-Examples cover scenarios inspired by
-[telega-gleam](https://github.com/bondiano/telega-gleam/tree/master/examples).
-Each uses native Go handlers and the Telegram Bot API:
+Create a standalone module:
+
+```sh
+noxrail new bot --module example.com/mybot mybot
+cd mybot
+cp .env.example .env
+mise run test
+mise run dev
+```
+
+Set a development token in `.env` before running the bot. To create a bot inside
+an existing Go module, use context mode instead:
+
+```sh
+mkdir -p internal/contexts
+noxrail new bot --context internal/contexts/supportbot
+```
+
+Context mode generates a runnable command and an ordinary Go bot package without
+creating a nested module or editing parent manifests. Add the library dependency
+in the parent module if needed. See the generated README for next steps.
+
+## Run an example
+
+Each example is a context-mode project with its own bot package, executable, tests,
+Air configuration and mise tasks. Choose an example and run it from its directory:
+
+```sh
+cd telegram/bot/examples/echo
+cp .env.example .env
+mise run test
+mise run dev
+```
+
+Use a dedicated development token. Each example supports polling and webhook:
 
 - [Echo](telegram/bot/examples/echo): polling and webhook ingress.
 - [Dialogue](telegram/bot/examples/dialogue): typed session and stale buttons.
 - [FAQ](telegram/bot/examples/faq): localization, menus, pagination and middleware.
 - [Dice](telegram/bot/examples/dice): commands, start payloads and optional menu sync.
-- [Media group](telegram/bot/examples/media-group): one photo or an album from HTTPS URLs.
+- [Media group](telegram/bot/examples/media-group): HTTPS photos and albums.
 - [Inline search](telegram/bot/examples/inline-search): paginated phrasebook results.
 
-Use `-sync-commands` with FAQ or Dice to publish command menus explicitly.
-Enable inline mode in BotFather before running Inline search. Tests use scripted
-HTTP Bot API fixtures instead of real Telegram credentials.
-
-Use the pinned [Air](https://github.com/air-verse/air) profile with a dedicated
-development bot. Run one dev watcher at a time:
+Examples were inspired by
+[telega-gleam](https://github.com/bondiano/telega-gleam/tree/master/examples).
+Tests use scripted HTTP Bot API fixtures. For webhook mode, use an exported token
+and webhook secret, and register the external HTTPS endpoint separately:
 
 ```sh
-mise run dev      # Echo
-mise run dev faq  # Select another example
+go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
 ```
-
-Air watches bot source and Go module/workspace files. It restarts only the selected
-example and allows the default shutdown budget before forced termination.
-Use `mise run dev --help` for available examples.
-
-The examples use the native Telego HTTP caller with a standard context-aware HTTP client.
-Start only one ingress per bot. For webhook mode, configure a publicly accessible HTTPS
-endpoint and matching setWebhook secret. Run the application behind the HTTPS reverse proxy:
-
-```sh
-go run ./telegram/bot/examples/echo -mode webhook -listen 127.0.0.1:8080 -path /telegram
-```
-
-Set TELEGRAM_WEBHOOK_SECRET first. The runtime binds the HTTP listener; the application
-operator registers the external HTTPS webhook and secret in Bot API. Polling requires that
-the bot has no outgoing webhook configured.
 
 ## Modules
 
+- [cli](cli/CONTEXT.md): standalone and context-mode bot generation.
 - [telegram/bot](telegram/bot/CONTEXT.md): native routing, polling/webhook,
   commands, localization, typed callbacks, dialogue engine, middleware, diagnostics,
   UI, albums, Mini App authentication and test fixtures.
@@ -268,21 +277,24 @@ commercial record. Choose a persistent store for state that must survive restart
 
 #### CLI: `new`
 
-- [ ] Scaffold from reference application
-- [ ] Select template by name
-- [ ] Validate project names
-- [ ] Set Go module path
-- [ ] Pin Go module versions
-- [ ] Generate runtime wiring
-- [ ] Generate `main.go`
-- [ ] Generate `.env.example`
-- [ ] Generate `CONTEXT.md`
-- [ ] Generate `VOCABULARY.md`
-- [ ] Generate `AGENTS.md`
-- [ ] Generate `Dockerfile`
-- [ ] Reject existing target files
-- [ ] Build generated bot
-- [ ] Run generated bot tests
+- [x] Scaffold from bot template
+- [x] Select bot template
+- [x] Validate project names
+- [x] Set Go module path
+- [x] Generate within existing module
+- [x] Local Air configuration
+- [x] Local mise tasks
+- [x] Pin Go module versions
+- [x] Generate runtime wiring
+- [x] Generate `main.go`
+- [x] Generate `.env.example`
+- [x] Generate `CONTEXT.md`
+- [x] Generate `VOCABULARY.md`
+- [x] Generate `AGENTS.md`
+- [x] Generate `Dockerfile`
+- [x] Reject existing target files
+- [x] Build generated bot
+- [x] Run generated bot tests
 - [ ] Publish CLI release
 
 ### Later

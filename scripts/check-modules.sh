@@ -30,7 +30,7 @@ while IFS= read -r dir; do
                 mkdir -p "$root/.tools/coverage"
                 # Instrument production packages across package-level tests; neither
                 # example executables nor the test-only contract harness inflate totals.
-                coverpkg=$(GOWORK="$root/go.work" go list -mod=readonly -f '{{if ne .Name "main"}}{{.ImportPath}}{{end}}' ./... | awk 'NF && !/\/dialogue\/storetest(\/|$)/ && !/\/testkit(\/|$)/' | paste -sd, -)
+                coverpkg=$(GOWORK="$root/go.work" go list -mod=readonly -f '{{if ne .Name "main"}}{{.ImportPath}}{{end}}' ./... | awk 'NF && !/\/examples(\/|$)/ && !/\/dialogue\/storetest(\/|$)/ && !/\/testkit(\/|$)/' | paste -sd, -)
                 [[ -n "$coverpkg" ]] || { echo "No production packages in $dir" >&2; exit 1; }
                 GOWORK="$root/go.work" go test -mod=readonly -count=1 -covermode=atomic -coverpkg="$coverpkg" -coverprofile="$root/.tools/coverage/${dir//\//-}.cover.out" ./...
                 ;;

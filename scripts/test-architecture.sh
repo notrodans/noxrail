@@ -4,7 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 linter=$(command -v golangci-lint)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-cp -R telegram go.work go.work.sum .golangci.yml scripts "$tmp/"
+cp -R cli telegram go.work go.work.sum .golangci.yml scripts "$tmp/"
 
 rejects() {
     local description=$1 expected=$2

@@ -4,6 +4,10 @@ coverage:
       default:
         target: auto
         threshold: 1%
+      cli:
+        target: 80%
+        paths:
+          - cli/
       bot:
         target: 74%
         paths:
