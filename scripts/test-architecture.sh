@@ -45,6 +45,12 @@ rejects 'Stars imports PostgreSQL' "from list 'payments-stars'" \
     bash -c 'cd "$1/payments/stars" && GOWORK="$1/go.work" "$2" run --enable-only=depguard --config "$1/.golangci.yml" ./...' _ "$tmp" "$linter"
 rm "$tmp/payments/stars/violation.go"
 
+# xRocket implements a provider protocol, not application or storage policy.
+printf 'package xrocket\nimport _ "github.com/notrodans/noxrail/payments/store/postgres"\n' > "$tmp/payments/xrocket/violation.go"
+rejects 'xRocket imports PostgreSQL' "from list 'payments-xrocket'" \
+    bash -c 'cd "$1/payments/xrocket" && GOWORK="$1/go.work" "$2" run --enable-only=depguard --config "$1/.golangci.yml" ./...' _ "$tmp" "$linter"
+rm "$tmp/payments/xrocket/violation.go"
+
 # An example is an independent consumer, never a dependency of another example.
 printf 'package bot\nimport _ "github.com/notrodans/noxrail/examples/dice/bot"\n' > "$tmp/examples/echo/bot/violation.go"
 (

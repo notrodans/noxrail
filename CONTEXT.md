@@ -23,6 +23,8 @@ commercial fulfillment code compose it; it has no dependency on them.
 The independent PostgreSQL adapter owns financial persistence and participates
 in explicit application-owned transactions. The independent Stars adapter uses native
 Telego and maps authenticated one-time invoice evidence without importing storage.
+The xRocket adapter authenticates Current Pay invoices and reconciles confirmed
+physical payments; webhook hints trigger caller-owned REST recovery.
 
 The CLI module generates application-owned source and development configuration.
 Applications do not import the CLI.

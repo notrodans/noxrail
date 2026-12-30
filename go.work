@@ -11,6 +11,7 @@ use (
 	./payments/core
 	./payments/stars
 	./payments/store/postgres
+	./payments/xrocket
 	./telegram/bot
 	./telegram/mtproto
 	./telegram/store/bbolt

@@ -1,0 +1,72 @@
+package xrocket
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"time"
+)
+
+type WebhookVerifier struct{ secret string }
+
+func NewWebhookVerifier(secret string) (WebhookVerifier, error) {
+	if secret == "" {
+		return WebhookVerifier{}, errors.New("missing xRocket webhook secret")
+	}
+	return WebhookVerifier{secret: secret}, nil
+}
+func (WebhookVerifier) Format(s fmt.State, _ rune) {
+	_, _ = io.WriteString(s, "xRocket webhook verifier [redacted]")
+}
+
+// Hint is authenticated delivery identity, not proof of settlement.
+type Hint struct {
+	DeliveryID, Event, InvoiceID, ClientInvoiceID string
+	Digest                                        [32]byte
+	OccurredAt                                    time.Time
+}
+
+// Verify authenticates exact raw bytes and freshness before parsing. Unknown
+// event types return nil. Persist the hint and deduplicate before acknowledgement.
+func (v WebhookVerifier) Verify(body []byte, version, timestamp, signature string, now time.Time) (*Hint, error) {
+	millis, err := strconv.ParseInt(timestamp, 10, 64)
+	if v.secret == "" || err != nil || version != "v1" || timestamp != strconv.FormatInt(millis, 10) || time.UnixMilli(millis).Before(now.Add(-5*time.Minute)) || time.UnixMilli(millis).After(now.Add(5*time.Minute)) {
+		return nil, errors.New("unverified xRocket webhook")
+	}
+	sig, err := hex.DecodeString(signature)
+	if err != nil {
+		return nil, errors.New("invalid xRocket webhook signature")
+	}
+	mac := hmac.New(sha256.New, []byte(v.secret))
+	_, _ = io.WriteString(mac, timestamp+".")
+	_, _ = mac.Write(body)
+	if !hmac.Equal(mac.Sum(nil), sig) {
+		return nil, errors.New("invalid xRocket webhook signature")
+	}
+	var envelope struct {
+		ID        string    `json:"id"`
+		Type      string    `json:"type"`
+		Timestamp time.Time `json:"timestamp"`
+		Data      struct {
+			Event   string `json:"event"`
+			Invoice struct {
+				ID       string `json:"id"`
+				ClientID string `json:"clientInvoiceId"`
+			} `json:"invoice"`
+		} `json:"data"`
+	}
+	if err := decodeObject(body, &envelope); err != nil {
+		return nil, err
+	}
+	if envelope.Type != "invoice" || (envelope.Data.Event != "invoice_status_changed" && envelope.Data.Event != "payment_status_changed") {
+		return nil, nil
+	}
+	if envelope.ID == "" || envelope.Timestamp.IsZero() || envelope.Data.Invoice.ID == "" {
+		return nil, errors.New("incomplete xRocket webhook hint")
+	}
+	return &Hint{DeliveryID: envelope.ID, Event: envelope.Data.Event, InvoiceID: envelope.Data.Invoice.ID, ClientInvoiceID: envelope.Data.Invoice.ClientID, Digest: sha256.Sum256(body), OccurredAt: envelope.Timestamp.Truncate(time.Microsecond)}, nil
+}
