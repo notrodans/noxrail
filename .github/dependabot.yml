@@ -41,6 +41,14 @@ updates:
     commit-message:
       prefix: chore
   - package-ecosystem: gomod
+    directory: /payments/stars
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+  - package-ecosystem: gomod
     directory: /telegram/store/bbolt
     schedule:
       interval: weekly

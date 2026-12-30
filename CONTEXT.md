@@ -21,7 +21,8 @@ Applications own account identity, session leases and external-effect policy.
 Payments core owns exact financial facts and correlation. Provider, storage and
 commercial fulfillment code compose it; it has no dependency on them.
 The independent PostgreSQL adapter owns financial persistence and participates
-in explicit application-owned transactions.
+in explicit application-owned transactions. The independent Stars adapter uses native
+Telego and maps authenticated one-time invoice evidence without importing storage.
 
 The CLI module generates application-owned source and development configuration.
 Applications do not import the CLI.
