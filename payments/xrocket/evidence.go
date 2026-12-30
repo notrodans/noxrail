@@ -59,7 +59,15 @@ func (page PaymentPage) Receipt(index int) (*payments.Receipt, error) {
 			payer = tx.Payer.TelegramID
 		}
 	}
-	fact := payments.Receipt{Key: payments.PaymentKey{Account: page.invoice.Account, ID: tx.Type + ":" + tx.ID}, ClaimedIntent: page.invoice.IntentID, InvoiceID: page.invoice.ExternalID, Payer: payer, Amount: amount, OccurredAt: p.FinalizedAt.Truncate(time.Microsecond), Source: "xrocket_history"}
+	fact := payments.Receipt{
+		Key:           payments.PaymentKey{Account: page.invoice.Account, ID: tx.Type + ":" + tx.ID},
+		ClaimedIntent: page.invoice.IntentID,
+		InvoiceID:     page.invoice.ExternalID,
+		Payer:         payer,
+		Amount:        amount,
+		OccurredAt:    p.FinalizedAt.Truncate(time.Microsecond),
+		Source:        "xrocket_history",
+	}
 	if err := fact.Validate(); err != nil {
 		return nil, err
 	}

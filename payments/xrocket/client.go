@@ -64,7 +64,17 @@ func newClient(ctx context.Context, env Environment, token, endpoint string, tra
 			MaxResponseHeaderBytes: 64 << 10, IdleConnTimeout: 90 * time.Second,
 		}
 	}
-	c := &Client{baseURL: endpoint, token: token, http: &http.Client{Transport: transport, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
+	c := &Client{
+		baseURL: endpoint,
+		token:   token,
+		http: &http.Client{
+			Transport: transport,
+			Timeout:   10 * time.Second,
+			CheckRedirect: func(*http.Request, []*http.Request) error {
+				return http.ErrUseLastResponse
+			},
+		},
+	}
 	var info struct {
 		ID string `json:"id"`
 	}

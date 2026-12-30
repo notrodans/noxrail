@@ -33,9 +33,16 @@ type Hint struct {
 // Verify authenticates exact raw bytes and freshness before parsing. Unknown
 // event types return nil. Persist the hint and deduplicate before acknowledgement.
 func (v WebhookVerifier) Verify(body []byte, version, timestamp, signature string, now time.Time) (*Hint, error) {
-	millis, err := strconv.ParseInt(timestamp, 10, 64)
-	if v.secret == "" || err != nil || version != "v1" || timestamp != strconv.FormatInt(millis, 10) || time.UnixMilli(millis).Before(now.Add(-5*time.Minute)) || time.UnixMilli(millis).After(now.Add(5*time.Minute)) {
+	if v.secret == "" || version != "v1" {
 		return nil, errors.New("unverified xRocket webhook")
+	}
+	millis, err := strconv.ParseInt(timestamp, 10, 64)
+	if err != nil || timestamp != strconv.FormatInt(millis, 10) {
+		return nil, errors.New("invalid xRocket signature timestamp")
+	}
+	signedAt := time.UnixMilli(millis)
+	if signedAt.Before(now.Add(-5*time.Minute)) || signedAt.After(now.Add(5*time.Minute)) {
+		return nil, errors.New("stale xRocket webhook")
 	}
 	sig, err := hex.DecodeString(signature)
 	if err != nil {

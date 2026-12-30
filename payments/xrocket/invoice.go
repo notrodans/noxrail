@@ -64,7 +64,15 @@ func (c *Client) CreateInvoice(ctx context.Context, intent payments.Intent, expi
 		PayCurrencies   []string `json:"payCurrencies"`
 		ExpiresIn       int64    `json:"expiresIn"`
 		NumPayments     int      `json:"numPayments"`
-	}{intent.ID, intent.Quote.Value, intent.Quote.Currency, intent.Quote.Currency, []string{intent.Quote.Currency}, expiresIn.Milliseconds(), 1})
+	}{
+		ClientInvoiceID: intent.ID,
+		PriceAmount:     intent.Quote.Value,
+		PriceCurrency:   intent.Quote.Currency,
+		PayoutCurrency:  intent.Quote.Currency,
+		PayCurrencies:   []string{intent.Quote.Currency},
+		ExpiresIn:       expiresIn.Milliseconds(),
+		NumPayments:     1,
+	})
 	if err != nil {
 		return Invoice{}, err
 	}
@@ -86,8 +94,8 @@ func (c *Client) Recover(ctx context.Context, intent payments.Intent) (Invoice, 
 	if err := c.request(ctx, http.MethodGet, "/api/v1/invoice?"+url.Values{"clientInvoiceId": {intent.ID}}.Encode(), nil, &invoice); err != nil {
 		return Invoice{}, err
 	}
-	fact, err := c.bind(intent, invoice)
-	invoice.Fact = fact
+	var err error
+	invoice.Fact, err = c.bind(intent, invoice)
 	return invoice, err
 }
 
