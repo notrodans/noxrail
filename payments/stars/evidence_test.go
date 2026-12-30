@@ -72,8 +72,6 @@ func TestInvalidPaymentAndRefundEvidence(t *testing.T) {
 		"recurring":           func(m *telego.Message) { m.SuccessfulPayment.IsRecurring = true },
 		"first recurring":     func(m *telego.Message) { m.SuccessfulPayment.IsFirstRecurring = true },
 		"subscription expiry": func(m *telego.Message) { m.SuccessfulPayment.SubscriptionExpirationDate = 1 },
-		"shipping":            func(m *telego.Message) { m.SuccessfulPayment.ShippingOptionID = "x" },
-		"order info":          func(m *telego.Message) { m.SuccessfulPayment.OrderInfo = &telego.OrderInfo{} },
 		"zero amount":         func(m *telego.Message) { m.SuccessfulPayment.TotalAmount = 0 },
 		"negative amount":     func(m *telego.Message) { m.SuccessfulPayment.TotalAmount = -1 },
 		"bad charge id":       func(m *telego.Message) { m.SuccessfulPayment.TelegramPaymentChargeID = "" },

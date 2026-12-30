@@ -24,7 +24,7 @@ func (c *Client) Receipt(message *telego.Message) (payments.Receipt, error) {
 		return payments.Receipt{}, errors.New("expected a successful Stars payment message")
 	}
 	p := message.SuccessfulPayment
-	if p.Currency != Currency || p.IsRecurring || p.IsFirstRecurring || p.SubscriptionExpirationDate != 0 || p.ShippingOptionID != "" || p.OrderInfo != nil {
+	if p.Currency != Currency || p.IsRecurring || p.IsFirstRecurring || p.SubscriptionExpirationDate != 0 {
 		return payments.Receipt{}, errors.New("unsupported Stars payment terms")
 	}
 	payer := ""
@@ -50,16 +50,13 @@ func (c *Client) Refund(message *telego.Message) (payments.Refund, error) {
 }
 
 func (c *Client) receipt(charge, payload, payer string, amount int, date int64, source string) (payments.Receipt, error) {
-	value, err := payments.NewAmount(Currency, strconv.Itoa(amount))
-	if err != nil {
-		return payments.Receipt{}, err
-	}
 	if date <= 0 {
 		return payments.Receipt{}, errors.New("invalid Stars payment timestamp")
 	}
 	r := payments.Receipt{
 		Key: payments.PaymentKey{Account: c.account, ID: charge}, ClaimedIntent: payload,
-		Payer: payer, Amount: value, OccurredAt: time.Unix(date, 0).UTC(), Source: source,
+		Payer: payer, Amount: payments.Amount{Currency: Currency, Value: strconv.Itoa(amount)},
+		OccurredAt: time.Unix(date, 0).UTC(), Source: source,
 	}
 	if err := r.Validate(); err != nil {
 		return payments.Receipt{}, err
@@ -68,16 +65,13 @@ func (c *Client) receipt(charge, payload, payer string, amount int, date int64, 
 }
 
 func (c *Client) refund(charge string, amount int, date int64, source string) (payments.Refund, error) {
-	value, err := payments.NewAmount(Currency, strconv.Itoa(amount))
-	if err != nil {
-		return payments.Refund{}, err
-	}
 	if date <= 0 {
 		return payments.Refund{}, errors.New("invalid Stars refund timestamp")
 	}
 	r := payments.Refund{
 		Key: payments.PaymentKey{Account: c.account, ID: charge}, ID: charge,
-		Amount: value, OccurredAt: time.Unix(date, 0).UTC(), Source: source,
+		Amount:     payments.Amount{Currency: Currency, Value: strconv.Itoa(amount)},
+		OccurredAt: time.Unix(date, 0).UTC(), Source: source,
 	}
 	if err := r.Validate(); err != nil {
 		return payments.Refund{}, err

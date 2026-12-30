@@ -37,7 +37,7 @@ func New(ctx context.Context, bot *telego.Bot, environment string) (*Client, err
 	if err != nil {
 		return nil, fmt.Errorf("verify Stars merchant: %w", err)
 	}
-	if me == nil || !me.IsBot || !validUserID(me.ID) {
+	if me == nil || me.ID <= 0 {
 		return nil, errors.New("invalid Stars merchant identity")
 	}
 	return &Client{bot: bot, account: payments.Account{

@@ -44,8 +44,10 @@ if err != nil {
 // Persist the confirmed invoice; present invoice.CheckoutURL to the buyer.
 ```
 
-A link is not proof of payment, does not guarantee expiry, and may be used for
-multiple checkout attempts. Do not retry an uncertain create automatically.
+The provider validates invoice presentation fields. Its returned link is kept
+as opaque text. A link is not proof of payment, does not guarantee expiry, and
+may be used for multiple checkout attempts. Do not retry an uncertain create
+automatically.
 
 ## Pre-checkout and payment evidence
 

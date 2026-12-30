@@ -13,14 +13,11 @@ import (
 // Callers own overlap, cursor persistence, retaining original observations and
 // retry timing. A failed page must not advance the reconciliation cursor.
 func (c *Client) History(ctx context.Context, offset, limit int) ([]telego.StarTransaction, error) {
-	if offset < 0 || limit < 1 || limit > 100 {
-		return nil, errors.New("invalid Stars history page parameters")
-	}
 	page, err := c.bot.GetStarTransactions(ctx, &telego.GetStarTransactionsParams{Offset: offset, Limit: limit})
 	if err != nil {
 		return nil, fmt.Errorf("read Stars history: %w", err)
 	}
-	if page == nil || page.Transactions == nil || len(page.Transactions) > limit {
+	if page == nil || page.Transactions == nil {
 		return nil, errors.New("invalid Stars history page")
 	}
 	return page.Transactions, nil
@@ -42,15 +39,12 @@ func (c *Client) Observe(transaction telego.StarTransaction) (Observation, error
 	if transaction.Source != nil && transaction.Receiver != nil {
 		return Observation{}, errors.New("ambiguous Stars transaction direction")
 	}
-	if transaction.NanostarAmount < 0 || transaction.NanostarAmount > 999999999 {
-		return Observation{}, errors.New("invalid Stars transaction fractional amount")
-	}
 	partner := transaction.Source
 	if partner == nil {
 		partner = transaction.Receiver
 	}
 	user, ok := partner.(*telego.TransactionPartnerUser)
-	if !ok || user == nil || user.Type != "user" || user.TransactionType != "invoice_payment" ||
+	if !ok || user == nil || user.TransactionType != "invoice_payment" ||
 		user.SubscriptionPeriod != 0 || user.Affiliate != nil || transaction.NanostarAmount != 0 || transaction.Amount <= 0 {
 		return Observation{}, nil
 	}

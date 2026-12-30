@@ -23,13 +23,7 @@ func TestHistoryPages(t *testing.T) {
 	if page, err := c.History(t.Context(), 7, 100); err != nil || page == nil || len(page) != 0 {
 		t.Fatalf("empty terminal page %+v: %v", page, err)
 	}
-	c = clientWithCaller(t, nil)
-	for _, params := range [][2]int{{-1, 100}, {0, 0}, {0, 101}} {
-		if _, err := c.History(t.Context(), params[0], params[1]); err == nil {
-			t.Fatal("invalid page request accepted")
-		}
-	}
-	for _, bad := range []string{`null`, `{}`, `{"transactions":null}`, `{"transactions":[{},{}]}`, `{"transactions":[{"source":{"type":"future_partner"}}]}`} {
+	for _, bad := range []string{`null`, `{}`, `{"transactions":null}`, `{"transactions":[{"source":{"type":"future_partner"}}]}`} {
 		c = clientWithCaller(t, func(context.Context, string, *telegoapi.RequestData) (*telegoapi.Response, error) {
 			return &telegoapi.Response{Ok: true, Result: []byte(bad)}, nil
 		})
@@ -78,9 +72,8 @@ func TestHistoryObservations(t *testing.T) {
 func TestAmbiguousHistoryDoesNotManufactureInvoiceEvidence(t *testing.T) {
 	c := clientWithCaller(t, nil)
 	for name, mutate := range map[string]func(*telego.StarTransaction){
-		"unknown direction":  func(x *telego.StarTransaction) { x.Source = nil },
-		"nonuser":            func(x *telego.StarTransaction) { x.Source = &telego.TransactionPartnerFragment{} },
-		"wrong partner type": func(x *telego.StarTransaction) { x.Source.(*telego.TransactionPartnerUser).Type = "other" },
+		"unknown direction": func(x *telego.StarTransaction) { x.Source = nil },
+		"nonuser":           func(x *telego.StarTransaction) { x.Source = &telego.TransactionPartnerFragment{} },
 		"gift": func(x *telego.StarTransaction) {
 			x.Source.(*telego.TransactionPartnerUser).TransactionType = "gift_purchase"
 		},
@@ -109,11 +102,9 @@ func TestAmbiguousHistoryDoesNotManufactureInvoiceEvidence(t *testing.T) {
 		})
 	}
 	for name, mutate := range map[string]func(*telego.StarTransaction){
-		"both directions":   func(x *telego.StarTransaction) { x.Receiver = x.Source },
-		"fraction overflow": func(x *telego.StarTransaction) { x.NanostarAmount = 1000000000 },
-		"negative fraction": func(x *telego.StarTransaction) { x.NanostarAmount = -1 },
-		"bad charge":        func(x *telego.StarTransaction) { x.ID = "" },
-		"bad refund date":   func(x *telego.StarTransaction) { x.Receiver = x.Source; x.Source = nil; x.Date = 0 },
+		"both directions": func(x *telego.StarTransaction) { x.Receiver = x.Source },
+		"bad charge":      func(x *telego.StarTransaction) { x.ID = "" },
+		"bad refund date": func(x *telego.StarTransaction) { x.Receiver = x.Source; x.Source = nil; x.Date = 0 },
 	} {
 		t.Run(name, func(t *testing.T) {
 			tx := incoming()

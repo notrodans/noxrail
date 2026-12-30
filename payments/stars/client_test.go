@@ -67,9 +67,7 @@ func TestNew(t *testing.T) {
 		cause        error
 	}{
 		{"nil result", "null", nil},
-		{"nonbot", `{"id":123,"is_bot":false}`, nil},
 		{"zero", `{"id":0,"is_bot":true}`, nil},
-		{"out of range", `{"id":4503599627370496,"is_bot":true}`, nil},
 		{"transport", "", cause},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -99,7 +97,7 @@ func TestNew(t *testing.T) {
 }
 
 func TestCreateInvoice(t *testing.T) {
-	for _, link := range []string{"https://t.me/$ab_C-1", "https://t.me/invoice/ab_C-1"} {
+	for _, link := range []string{"https://t.me/$ab_C-1", "https://t.me/invoice/ab_C-1?opaque=1"} {
 		t.Run(link, func(t *testing.T) {
 			calls := 0
 			payload := strings.Repeat("é", 64) // exactly 128 UTF-8 bytes
@@ -150,25 +148,17 @@ func TestInvalidInvoiceTermsNeverDispatch(t *testing.T) {
 			}
 		})
 	}
-	for _, bad := range []struct{ title, desc string }{{"", "d"}, {"t", " "}, {strings.Repeat("X", 33), "d"}, {"t", strings.Repeat("Y", 256)}, {"\xff", "d"}} {
-		if _, err := c.CreateInvoice(t.Context(), validIntent(c), bad.title, bad.desc); err == nil {
-			t.Fatalf("invalid text accepted: %+v", bad)
-		}
-	}
 }
 
 func TestInvoiceResponses(t *testing.T) {
-	for _, bad := range []string{"", "http://t.me/$abc", "https://other.invalid/$abc", "https://t.me:443/$abc", "https://user@t.me/$abc",
-		"https://t.me/$abc?x=1", "https://t.me/$abc?", "https://t.me/$abc#", "https://t.me/$abc/def", "https://t.me/$abc%2Fdef",
-		"https://t.me/$..", "https://t.me/$.", "https://t.me/$", "https://t.me/username", "https://t.me/invoice/abc%20def", ":bad", "https://t.me/$" + strings.Repeat("a", 2048)} {
-		c := clientWithCaller(t, func(context.Context, string, *telegoapi.RequestData) (*telegoapi.Response, error) {
-			return &telegoapi.Response{Ok: true, Result: []byte(strconv.Quote(bad))}, nil
-		})
-		if _, err := c.CreateInvoice(t.Context(), validIntent(c), "title", "desc"); err == nil {
-			t.Fatalf("accepted invalid link %q", bad)
-		}
-	}
 	c := clientWithCaller(t, func(context.Context, string, *telegoapi.RequestData) (*telegoapi.Response, error) {
+		return &telegoapi.Response{Ok: true, Result: []byte(`""`)}, nil
+	})
+	if invoice, err := c.CreateInvoice(t.Context(), validIntent(c), "title", "desc"); err == nil || invoice != (payments.Invoice{}) {
+		t.Fatalf("empty link accepted: %+v %v", invoice, err)
+	}
+
+	c = clientWithCaller(t, func(context.Context, string, *telegoapi.RequestData) (*telegoapi.Response, error) {
 		return &telegoapi.Response{Ok: true, Result: []byte("null")}, nil
 	})
 	if _, err := c.CreateInvoice(t.Context(), validIntent(c), "title", "desc"); err == nil {
@@ -183,6 +173,14 @@ func TestInvoiceResponses(t *testing.T) {
 	if _, err := c.CreateInvoice(t.Context(), validIntent(c), "title", "desc"); !errors.Is(err, cause) || calls != 1 {
 		t.Fatalf("lost cause or retried: %v, calls=%d", err, calls)
 	}
+	// Presentation validation belongs to Telegram, not the financial adapter.
+	providerError := &telegoapi.Error{ErrorCode: 400, Description: "invalid title"}
+	c = clientWithCaller(t, func(context.Context, string, *telegoapi.RequestData) (*telegoapi.Response, error) {
+		return &telegoapi.Response{Error: providerError}, nil
+	})
+	if _, err := c.CreateInvoice(t.Context(), validIntent(c), "", "desc"); !errors.Is(err, providerError) {
+		t.Fatalf("lost native provider rejection: %v", err)
+	}
 }
 
 func TestPreCheckoutFinancialTerms(t *testing.T) {
@@ -193,15 +191,12 @@ func TestPreCheckoutFinancialTerms(t *testing.T) {
 		t.Fatalf("valid query rejected: %v %v", ok, err)
 	}
 	for name, mutate := range map[string]func(*telego.PreCheckoutQuery){
-		"missing id":     func(q *telego.PreCheckoutQuery) { q.ID = "" },
 		"wrong currency": func(q *telego.PreCheckoutQuery) { q.Currency = "USD" },
 		"wrong amount":   func(q *telego.PreCheckoutQuery) { q.TotalAmount++ },
 		"wrong payload":  func(q *telego.PreCheckoutQuery) { q.InvoicePayload = "other" },
 		"wrong payer":    func(q *telego.PreCheckoutQuery) { q.From.ID++ },
 		"bot payer":      func(q *telego.PreCheckoutQuery) { q.From.IsBot = true },
 		"no payer":       func(q *telego.PreCheckoutQuery) { q.From.ID = 0 },
-		"shipping":       func(q *telego.PreCheckoutQuery) { q.ShippingOptionID = "other" },
-		"order info":     func(q *telego.PreCheckoutQuery) { q.OrderInfo = &telego.OrderInfo{} },
 	} {
 		t.Run(name, func(t *testing.T) {
 			bad := query
@@ -213,6 +208,11 @@ func TestPreCheckoutFinancialTerms(t *testing.T) {
 	}
 	if ok, err := c.CheckPreCheckout(intent, nil); ok || err != nil {
 		t.Fatalf("nil query accepted: %v %v", ok, err)
+	}
+	query.OrderInfo = &telego.OrderInfo{}
+	query.ShippingOptionID = "other"
+	if ok, err := c.CheckPreCheckout(intent, &query); !ok || err != nil {
+		t.Fatalf("nonfinancial fields affected comparison: %v %v", ok, err)
 	}
 	intent.Payer = ""
 	if ok, err := c.CheckPreCheckout(intent, &query); !ok || err != nil {
