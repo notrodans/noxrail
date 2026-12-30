@@ -9,6 +9,7 @@ use (
 	./examples/inline-search
 	./examples/media-group
 	./payments/core
+	./payments/store/postgres
 	./telegram/bot
 	./telegram/mtproto
 	./telegram/store/bbolt

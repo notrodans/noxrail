@@ -12,6 +12,10 @@ coverage:
         target: 74%
         paths:
           - telegram/bot/
+      payments-postgres:
+        target: 80%
+        paths:
+          - payments/store/postgres/
       payments-core:
         target: 90%
         paths:
