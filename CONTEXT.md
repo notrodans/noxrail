@@ -18,5 +18,8 @@ The MTProto module owns native gotd client construction, sequential sign-in and
 private session storage. It is independent of HTTP Bot API and dialogue storage.
 Applications own account identity, session leases and external-effect policy.
 
+Payments core owns exact financial facts and correlation. Provider, storage and
+commercial fulfillment code compose it; it has no dependency on them.
+
 The CLI module generates application-owned source and development configuration.
 Applications do not import the CLI.

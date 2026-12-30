@@ -4,7 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 linter=$(command -v golangci-lint)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
-cp -R cli examples telegram go.work go.work.sum .golangci.yml scripts "$tmp/"
+cp -R cli examples telegram payments go.work go.work.sum .golangci.yml scripts "$tmp/"
 
 rejects() {
     local description=$1 expected=$2
@@ -33,6 +33,11 @@ rm "$tmp/telegram/bot/callback/violation.go"
 printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/testkit"\n' > "$tmp/telegram/bot/callback/violation.go"
 rejects 'production imports testkit' "from list 'production-no-test-support'" depguard
 rm "$tmp/telegram/bot/callback/violation.go"
+
+# The financial core must not import a provider or storage package.
+printf 'package payments\nimport _ "github.com/notrodans/noxrail/telegram/bot/dialogue"\n' > "$tmp/payments/core/violation.go"
+rejects 'payment core imports Telegram' "from list 'payments-core'"     bash -c 'cd "$1/payments/core" && GOWORK="$1/go.work" "$2" run --enable-only=depguard --config "$1/.golangci.yml" ./...' _ "$tmp" "$linter"
+rm "$tmp/payments/core/violation.go"
 
 # An example is an independent consumer, never a dependency of another example.
 printf 'package bot\nimport _ "github.com/notrodans/noxrail/examples/dice/bot"\n' > "$tmp/examples/echo/bot/violation.go"

@@ -8,6 +8,7 @@ use (
 	./examples/faq
 	./examples/inline-search
 	./examples/media-group
+	./payments/core
 	./telegram/bot
 	./telegram/mtproto
 	./telegram/store/bbolt

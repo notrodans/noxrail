@@ -12,6 +12,10 @@ coverage:
         target: 74%
         paths:
           - telegram/bot/
+      payments-core:
+        target: 90%
+        paths:
+          - payments/core/
       mtproto:
         target: 80%
         paths:

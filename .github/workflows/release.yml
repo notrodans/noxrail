@@ -10,6 +10,7 @@ on:
           - cli
           - telegram/bot
           - telegram/mtproto
+          - payments/core
           - telegram/store/bbolt
           - telegram/store/redis
           - telegram/store/postgres
