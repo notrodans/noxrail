@@ -16,6 +16,10 @@ coverage:
         target: 80%
         paths:
           - payments/store/postgres/
+      payments-stars:
+        target: 90%
+        paths:
+          - payments/stars/
       payments-core:
         target: 90%
         paths:

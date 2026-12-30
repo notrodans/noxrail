@@ -11,6 +11,7 @@ on:
           - telegram/bot
           - telegram/mtproto
           - payments/core
+          - payments/stars
           - payments/store/postgres
           - telegram/store/bbolt
           - telegram/store/redis
