@@ -71,6 +71,54 @@ jobs:
           check-latest: false
           cache-dependency-path: '**/go.sum'
           work-dir: telegram/store/sqlite
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/dialogue
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/dice
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/echo
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/faq
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/inline-search
+      - uses: golang/govulncheck-action@032d45514ae346b1db93c04b0c90b841c370344f # v1.1.0
+        with:
+          repo-checkout: false
+          go-version-input: ''
+          go-version-file: go.work
+          check-latest: false
+          cache-dependency-path: '**/go.sum'
+          work-dir: examples/media-group
   fuzz:
     name: fuzz
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

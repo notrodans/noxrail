@@ -38,7 +38,7 @@ return bot.RunPolling(ctx, client, root)
 Import `bot` from `github.com/notrodans/noxrail/telegram/bot`, `middleware` from its
 `middleware` package, and `telegohandler` from Telego. The application supplies the
 token, context and native message handler.
-See the [echo example](telegram/bot/examples/echo/main.go)
+See the [echo example](examples/echo/main.go)
 for a complete runnable process. Use `runtime.Run` for custom polling or webhook options.
 
 ## Develop
@@ -54,10 +54,10 @@ checks and the release process.
 
 ## Create a bot
 
-Build the CLI from this checkout:
+Install the CLI:
 
 ```sh
-go install ./cli/cmd/noxrail
+go install github.com/notrodans/noxrail/cli/cmd/noxrail@latest
 ```
 
 Create a standalone module:
@@ -84,11 +84,11 @@ in the parent module if needed. See the generated README for next steps.
 
 ## Run an example
 
-Each example is a context-mode project with its own bot package, executable, tests,
+Each example is a standalone project with its own Go module, executable, tests,
 Air configuration and mise tasks. Choose an example and run it from its directory:
 
 ```sh
-cd telegram/bot/examples/echo
+cd examples/echo
 cp .env.example .env
 mise run test
 mise run dev
@@ -96,12 +96,12 @@ mise run dev
 
 Use a dedicated development token. Each example supports polling and webhook:
 
-- [Echo](telegram/bot/examples/echo): polling and webhook ingress.
-- [Dialogue](telegram/bot/examples/dialogue): typed session and stale buttons.
-- [FAQ](telegram/bot/examples/faq): localization, menus, pagination and middleware.
-- [Dice](telegram/bot/examples/dice): commands, start payloads and optional menu sync.
-- [Media group](telegram/bot/examples/media-group): HTTPS photos and albums.
-- [Inline search](telegram/bot/examples/inline-search): paginated phrasebook results.
+- [Echo](examples/echo): polling and webhook ingress.
+- [Dialogue](examples/dialogue): typed session and stale buttons.
+- [FAQ](examples/faq): localization, menus, pagination and middleware.
+- [Dice](examples/dice): commands, start payloads and optional menu sync.
+- [Media group](examples/media-group): HTTPS photos and albums.
+- [Inline search](examples/inline-search): paginated phrasebook results.
 
 Examples were inspired by
 [telega-gleam](https://github.com/bondiano/telega-gleam/tree/master/examples).
@@ -109,7 +109,7 @@ Tests use scripted HTTP Bot API fixtures. For webhook mode, use an exported toke
 and webhook secret, and register the external HTTPS endpoint separately:
 
 ```sh
-go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
+GOWORK=off go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
 ```
 
 ## Modules
@@ -123,8 +123,9 @@ go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
 - [telegram/store/postgres](telegram/store/postgres/CONTEXT.md): optional SQL dialogue state.
 - [telegram/store/sqlite](telegram/store/sqlite/CONTEXT.md): optional local SQL dialogue state.
 
-The repository's `go.work` resolves the local modules together. Each module has
-its own `go.mod` and independently versioned Git tags. Test a module outside the
+The repository's `go.work` resolves local libraries and example applications together
+for testing. Libraries and CLI have independently versioned Git tags; examples are
+standalone consumers, not published modules. Test a module outside the
 workspace with `GOWORK=off go test -mod=readonly ./...` from its directory.
 Release tags follow `<module-directory>/<version>`. See [releases](https://github.com/notrodans/noxrail/releases).
 
@@ -216,31 +217,32 @@ commercial record. Choose a persistent store for state that must survive restart
 #### Live Bot API tests
 
 - [ ] Polling
-  - [ ] Receive real Telegram updates
-  - [ ] Verify polling offset advancement
-  - [ ] Replay failed updates
+  - [x] Receive real Telegram updates
+  - [x] Verify polling offset advancement
+  - [x] Replay failed updates
   - [ ] Recover after network timeout
-  - [ ] Cancel in-flight long poll
-- [ ] Webhook
-  - [ ] Register HTTPS webhook
-  - [ ] Reject invalid webhook secrets
-  - [ ] Return 200 after dispatch
-  - [ ] Return 500 on failure
-  - [ ] Replay unacknowledged updates
-  - [ ] Stop webhook listener gracefully
+  - [x] Cancel in-flight long poll
+- [x] Webhook
+  - [x] Register HTTPS webhook
+  - [x] Reject invalid webhook secrets
+  - [x] Return 200 after dispatch
+  - [x] Return 500 on failure
+  - [x] Replay unacknowledged updates
+  - [x] Stop webhook listener gracefully
 - [ ] User interactions
-  - [ ] Dispatch native Telego handlers
-  - [ ] Encode and decode callbacks
-  - [ ] Reject malformed callback payloads
+  - [x] Dispatch native Telego handlers
+  - [x] Encode and decode callbacks
+  - [x] Reject malformed callback payloads
   - [ ] Navigate next/previous pages
   - [ ] Select and deselect items
-  - [ ] Confirm and cancel actions
+  - [x] Confirm actions
+  - [ ] Cancel actions
 - [ ] Dialogue lifecycle
-  - [ ] Complete multi-step dialogue
+  - [x] Complete multi-step dialogue
   - [ ] Expire inactive sessions
   - [ ] Reject conflicting revisions
-  - [ ] Reject stale callbacks
-  - [ ] Recover bbolt after restart
+  - [x] Reject stale callbacks
+  - [x] Recover bbolt after restart
   - [ ] Reload persisted Redis sessions
 
 #### Reference applications
@@ -295,7 +297,8 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Reject existing target files
 - [x] Build generated bot
 - [x] Run generated bot tests
-- [ ] Publish CLI release
+- [x] Standalone example projects
+- [x] Prepare CLI release
 
 ### Later
 

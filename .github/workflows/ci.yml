@@ -56,6 +56,36 @@ jobs:
           version: v2.16.0
           working-directory: telegram/store/sqlite
           args: --config ../../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/dialogue
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/dice
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/echo
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/faq
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/inline-search
+          args: --config ../../.golangci.yml
+      - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
+        with:
+          version: v2.16.0
+          working-directory: examples/media-group
+          args: --config ../../.golangci.yml
       - run: make architecture gate-test test race build
       - name: Require unchanged source and module manifests
         run: |

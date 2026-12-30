@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 [[ $# == 2 ]] || { echo "usage: $0 MODULE_DIR VERSION" >&2; exit 2; }
 dir=$1 version=$2
+[[ "$dir" != examples/* ]] || { echo "examples are applications, not released modules" >&2; exit 1; }
 modules=$(scripts/modules.sh)
 grep -Fxq "$dir" <<< "$modules" || { echo "unknown module: $dir" >&2; exit 1; }
 # Current module paths have no /v2 suffix. A major-version migration needs a separate review.

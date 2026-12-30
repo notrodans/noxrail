@@ -39,8 +39,9 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
 - Keep unrelated packages independent. The bot module must not depend (even
   transitively) on bbolt, go-redis, SQL drivers, MTProto or applications. Store adapters depend
   on the `dialogue.Store` contract; the shared `storetest` suite is test-only.
-  Add a new module to `go.work`, specify its dependency policy, and include it
-  in the lint, vulnerability and coverage Actions. The CLI is a development-only
+  Add a new library module to `go.work`, specify its dependency policy, and include it
+  in the lint, vulnerability and coverage Actions. Standalone examples also join the
+  workspace for candidate tests but are not published modules. The CLI is a development-only
   module; its integration tests build generated projects against published libraries.
 - Preserve synchronous admission and successful-prefix acknowledgement; test
   durable application recovery separately from Telegram external effects.
@@ -57,7 +58,7 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
 
 ## Release
 
-Each published module has its own changelog and tag, for example
+Each published library or CLI module has its own changelog and tag, for example
 `telegram/bot/v0.1.1`. Changes in one module do not require a release of every module.
 Maintainers choose the version, record it in the module changelog through a PR,
 and run the [Release preflight](https://github.com/notrodans/noxrail/actions/workflows/release.yml)

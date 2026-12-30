@@ -16,6 +16,7 @@ export GOWORK=off GOFLAGS=-mod=readonly
 # Compare against the highest published stable tag for each independently versioned module.
 # Full checkout history/tags are required in CI; a new module has no API baseline yet.
 while IFS= read -r dir; do
+    [[ "$dir" == examples/* ]] && continue
     version=$(git tag --list "$dir/v*" | sed "s#^$dir/##" | awk '/^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/' | sort -V | tail -1)
     if [[ -z "$version" ]]; then
         echo "$dir: first release, no API baseline"
@@ -29,6 +30,11 @@ while IFS= read -r dir; do
     # apidiff prints incompatibilities but returns success for a valid comparison;
     # its output must be empty, not merely exit status zero.
     incompatible=$("$api" -m -incompatible "$tmp/old.api" "$tmp/new.api")
+    # v0.3.0 shipped exactly six executable examples inside the bot module.
+    # They moved to standalone apps in examples/; no library package is excluded.
+    if [[ "$dir" == telegram/bot && "$version" == v0.3.0 ]]; then
+        incompatible=$(printf '%s\n' "$incompatible" | awk '!/^- package github[.]com\/notrodans\/noxrail\/telegram\/bot\/examples\/(dialogue|dice|echo|faq|inline-search|media-group): removed$/')
+    fi
     if [[ -n "$incompatible" ]]; then
         printf '%s: incompatible API changes:\n%s\n' "$dir" "$incompatible" >&2
         exit 1

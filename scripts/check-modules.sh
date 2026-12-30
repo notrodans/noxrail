@@ -27,12 +27,21 @@ while IFS= read -r dir; do
             lint) GOWORK="$root/go.work" "${GOLANGCI_LINT:-golangci-lint}" run --config "$root/.golangci.yml" ./... ;;
             test)
                 go test -mod=readonly -count=1 ./...
+                # Standalone examples run above. Candidate examples also exercise the
+                # bot module during its instrumented workspace test.
+                if [[ "$dir" == examples/* ]]; then exit 0; fi
                 mkdir -p "$root/.tools/coverage"
                 # Instrument production packages across package-level tests; neither
                 # example executables nor the test-only contract harness inflate totals.
                 coverpkg=$(GOWORK="$root/go.work" go list -mod=readonly -f '{{if ne .Name "main"}}{{.ImportPath}}{{end}}' ./... | awk 'NF && !/\/examples(\/|$)/ && !/\/dialogue\/storetest(\/|$)/ && !/\/testkit(\/|$)/' | paste -sd, -)
                 [[ -n "$coverpkg" ]] || { echo "No production packages in $dir" >&2; exit 1; }
-                GOWORK="$root/go.work" go test -mod=readonly -count=1 -covermode=atomic -coverpkg="$coverpkg" -coverprofile="$root/.tools/coverage/${dir//\//-}.cover.out" ./...
+                targets=(./...)
+                if [[ "$dir" == telegram/bot ]]; then
+                    while IFS= read -r example; do
+                        if [[ "$example" == examples/* ]]; then targets+=("$root/$example/..."); fi
+                    done <<< "$modules"
+                fi
+                GOWORK="$root/go.work" go test -mod=readonly -count=1 -covermode=atomic -coverpkg="$coverpkg" -coverprofile="$root/.tools/coverage/${dir//\//-}.cover.out" "${targets[@]}"
                 ;;
             race)
                 go test -mod=readonly -race -count=1 ./...
