@@ -9,6 +9,7 @@ on:
         options:
           - cli
           - telegram/bot
+          - telegram/mtproto
           - telegram/store/bbolt
           - telegram/store/redis
           - telegram/store/postgres

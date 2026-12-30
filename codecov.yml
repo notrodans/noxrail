@@ -12,6 +12,10 @@ coverage:
         target: 74%
         paths:
           - telegram/bot/
+      mtproto:
+        target: 80%
+        paths:
+          - telegram/mtproto/
       bbolt:
         target: 77%
         paths:

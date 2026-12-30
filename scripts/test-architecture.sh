@@ -56,6 +56,18 @@ printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/in
 rejects 'bot pulls bbolt through a helper' 'telegram/bot: forbidden resolved dependencies' "$tmp/scripts/check-architecture.sh"
 grep -Fxq 'go.etcd.io/bbolt' "$tmp/probe.log"
 
+rm -rf "$tmp/telegram/bot/internal/probe"
+rm "$tmp/telegram/bot/callback/violation.go"
+cp telegram/bot/go.mod telegram/bot/go.sum "$tmp/telegram/bot/"
+
+# HTTP Bot API consumers must not acquire gotd even through an indirect package.
+mkdir -p "$tmp/telegram/bot/internal/probe"
+printf 'package probe\nimport _ "github.com/gotd/td/session"\n' > "$tmp/telegram/bot/internal/probe/probe.go"
+printf 'package callback\nimport _ "github.com/notrodans/noxrail/telegram/bot/internal/probe"\n' > "$tmp/telegram/bot/callback/violation.go"
+(cd "$tmp/telegram/bot" && GOWORK=off go mod edit -require github.com/gotd/td@v0.166.1 && GOWORK=off go mod tidy)
+rejects 'bot pulls gotd through a helper' 'forbidden resolved dependencies:' "$tmp/scripts/check-architecture.sh"
+grep -Fxq 'github.com/gotd/td/session' "$tmp/probe.log"
+
 mkdir "$tmp/telegram/unlisted"
 printf 'module example.com/unlisted\n\ngo 1.26.12\n' > "$tmp/telegram/unlisted/go.mod"
 rejects 'unlisted workspace module' 'Go module inventory does not match go.work' "$tmp/scripts/modules.sh"

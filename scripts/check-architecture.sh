@@ -12,6 +12,8 @@ while IFS= read -r dir; do
             forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram/store)(/|$))' ;;
         cli)
             forbidden='^(github[.]com/notrodans/noxrail/telegram/|github[.]com/mymmrac/telego(/|$))' ;;
+        telegram/mtproto)
+            forbidden='^(github[.]com/notrodans/noxrail/(cli|telegram/(bot|store))(/|$)|github[.]com/mymmrac/telego(/|$))' ;;
         telegram/bot)
             forbidden='^(github[.]com/notrodans/noxrail/telegram/store/|github[.]com/redis/go-redis(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/jackc/pgx(/|$)|modernc[.]org/sqlite(/|$))' ;;
         telegram/store/bbolt)
@@ -24,7 +26,9 @@ while IFS= read -r dir; do
             forbidden='^(github[.]com/notrodans/noxrail/telegram/store/(bbolt|redis|postgres)(/|$)|go[.]etcd[.]io/bbolt(/|$)|github[.]com/redis/go-redis(/|$)|github[.]com/jackc/pgx(/|$))' ;;
         *) echo "No dependency policy for module $dir" >&2; exit 1 ;;
     esac
-    forbidden="$forbidden|^github[.]com/gotd/"
+    if [[ "$dir" != telegram/mtproto ]]; then
+        forbidden="$forbidden|^github[.]com/gotd/|^github[.]com/notrodans/noxrail/telegram/mtproto(/|$)"
+    fi
     (
         cd "$dir"
         declared=$(GOWORK=off go list -mod=readonly -m -f '{{.Path}}' all)

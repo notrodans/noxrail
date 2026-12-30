@@ -41,6 +41,15 @@ token, context and native message handler.
 See the [echo example](examples/echo/main.go)
 for a complete runnable process. Use `runtime.Run` for custom polling or webhook options.
 
+## MTProto
+
+The independent [MTProto module](telegram/mtproto/README.md) composes native gotd clients,
+sequential login and private session storage.
+
+```sh
+go get github.com/notrodans/noxrail/telegram/mtproto@latest
+```
+
 ## Develop
 
 Run the repository quality gates from its root:
@@ -118,6 +127,7 @@ GOWORK=off go run . -mode webhook -listen 127.0.0.1:8080 -path /telegram
 - [telegram/bot](telegram/bot/CONTEXT.md): native routing, polling/webhook,
   commands, localization, typed callbacks, dialogue engine, middleware, diagnostics,
   UI, albums, Mini App authentication and test fixtures.
+- [telegram/mtproto](telegram/mtproto/CONTEXT.md): native MTProto client and session storage.
 - [telegram/store/bbolt](telegram/store/bbolt/CONTEXT.md): persistent local dialogue state.
 - [telegram/store/redis](telegram/store/redis/CONTEXT.md): optional Redis dialogue state.
 - [telegram/store/postgres](telegram/store/postgres/CONTEXT.md): optional SQL dialogue state.
@@ -300,23 +310,22 @@ commercial record. Choose a persistent store for state that must survive restart
 - [x] Standalone example projects
 - [x] Prepare CLI release
 
-### Later
-
 #### MTProto
 
-- [ ] Create `telegram/mtproto` module
-- [ ] Initialize native [gotd/td](https://github.com/gotd/td) client
-- [ ] Configure application credentials
-- [ ] Encode session data
-- [ ] Load persisted sessions
-- [ ] Save updated sessions
-- [ ] Complete authorized login
-- [ ] Handle revoked authorization
-- [ ] Stop client on cancellation
-- [ ] Reconnect after transport failure
-- [ ] Respect flood wait limits
-- [ ] Mock transport failures
+- [x] Create `telegram/mtproto` module
+- [x] Initialize native [gotd/td](https://github.com/gotd/td) client
+- [x] Configure application credentials
+- [x] Encode session data
+- [x] Load persisted sessions
+- [x] Save updated sessions
+- [x] Complete authorized login
+- [x] Handle revoked authorization
+- [x] Stop client on cancellation
+- [x] Reconnect after transport failure
+- [x] Inspect flood wait intervals
+- [x] Mock transport failures
 - [ ] Run single-client example
+- [ ] Verify live user authorization
 - [ ] Optional account management
   - [ ] Persist account authorization
   - [ ] Replace stored sessions
@@ -327,6 +336,8 @@ commercial record. Choose a persistent store for state that must survive restart
   - [ ] Coordinate concurrent client operations
   - [ ] Reauthenticate expired sessions
   - [ ] Emit connection state changes
+
+### Later
 
 #### CLI: `add`, `upgrade`
 

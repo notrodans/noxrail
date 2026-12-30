@@ -39,6 +39,7 @@ totals. Local `make test` produces the raw profiles under `.tools/coverage`.
 - Keep unrelated packages independent. The bot module must not depend (even
   transitively) on bbolt, go-redis, SQL drivers, MTProto or applications. Store adapters depend
   on the `dialogue.Store` contract; the shared `storetest` suite is test-only.
+  MTProto depends on gotd, not on Bot API or dialogue adapters.
   Add a new library module to `go.work`, specify its dependency policy, and include it
   in the lint, vulnerability and coverage Actions. Standalone examples also join the
   workspace for candidate tests but are not published modules. The CLI is a development-only

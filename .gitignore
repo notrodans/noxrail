@@ -8,3 +8,6 @@
 
 # Empty scaffold configuration, not a runtime secret.
 !/cli/internal/scaffold/template/.env.example.tmpl
+
+# Local MTProto credentials.
+.session/
