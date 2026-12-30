@@ -2,8 +2,12 @@
 
 ## Unreleased
 
+## v0.3.1
+
 - Defer provider-owned polling and command menu limits to Telegram.
 - Derive the media discriminator from its native Go type.
+- Reject unrepresentable polling offsets before dispatch.
+- Simplify contract checks without changing acknowledgement or transport guarantees.
 
 ## v0.3.0
 
