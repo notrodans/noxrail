@@ -34,6 +34,13 @@ type Client struct {
 // New authenticates merchant identity in the selected fixed environment.
 // Tokens and webhook secrets are distinct credentials.
 func New(ctx context.Context, env Environment, token string) (*Client, error) {
+	return NewWithTransport(ctx, env, token, nil)
+}
+
+// NewWithTransport keeps the fixed environment endpoint while accepting an
+// application-owned trusted HTTP transport, including an offline test fixture.
+// The transport handles credentials and must not redirect or replay writes.
+func NewWithTransport(ctx context.Context, env Environment, token string, transport http.RoundTripper) (*Client, error) {
 	var endpoint string
 	switch env {
 	case Live:
@@ -43,7 +50,7 @@ func New(ctx context.Context, env Environment, token string) (*Client, error) {
 	default:
 		return nil, errors.New("invalid xRocket environment")
 	}
-	return newClient(ctx, env, token, endpoint, nil)
+	return newClient(ctx, env, token, endpoint, transport)
 }
 
 func newClient(ctx context.Context, env Environment, token, endpoint string, transport http.RoundTripper) (*Client, error) {

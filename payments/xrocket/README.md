@@ -19,7 +19,10 @@ intent := payments.Intent{ID: "unique-intent", Account: client.Account(), Quote:
 Import `github.com/notrodans/noxrail/payments/xrocket` and
 `github.com/notrodans/noxrail/payments/core` as `payments`. Choose `xrocket.Live`
 for production. Use separate tokens for each environment and store the verified
-merchant account with the intent.
+merchant account with the intent. For offline fixtures or an application-owned
+trusted transport, use `NewWithTransport(ctx, environment, token, transport)`.
+The endpoint remains fixed; transport code must preserve credential isolation
+and must not retry writes.
 
 Persist the immutable intent and one dispatch reservation before creation:
 
@@ -49,11 +52,13 @@ if err != nil {
     return err
 }
 for i := range page.Items {
+    // Retain the native row before mapping, even if mapping fails.
     receipt, err := page.Receipt(i)
     if err != nil {
+        // Record review of the original evidence; do not grant.
         return err
     }
-    // Retain original row and any mapped receipt before advancing page.Next.
+    // Commit mapped facts before advancing page.Next.
     if receipt != nil {
         // Record the receipt and eligible local fulfillment atomically.
     }

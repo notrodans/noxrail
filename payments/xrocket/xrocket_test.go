@@ -128,7 +128,15 @@ func TestCreateAndBinding(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for name, change := range map[string]func(*Invoice){"identity": func(i *Invoice) { i.ClientInvoiceID = "wrong" }, "min": func(i *Invoice) { i.MinPayment = ptr("1") }, "missing price": func(i *Invoice) { i.PriceAmount = nil }, "bad price": func(i *Invoice) { i.PriceAmount = ptr("-1") }, "amount": func(i *Invoice) { i.PriceAmount = ptr("11") }, "currency": func(i *Invoice) { i.PayCurrencies = []string{"TON"} }, "missing link": func(i *Invoice) { i.Links.TelegramBotLink = "" }} {
+	for name, change := range map[string]func(*Invoice){
+		"identity":      func(i *Invoice) { i.ClientInvoiceID = "wrong" },
+		"min":           func(i *Invoice) { i.MinPayment = ptr("1") },
+		"missing price": func(i *Invoice) { i.PriceAmount = nil },
+		"bad price":     func(i *Invoice) { i.PriceAmount = ptr("-1") },
+		"amount":        func(i *Invoice) { i.PriceAmount = ptr("11") },
+		"currency":      func(i *Invoice) { i.PayCurrencies = []string{"TON"} },
+		"missing link":  func(i *Invoice) { i.Links.TelegramBotLink = "" },
+	} {
 		t.Run(name, func(t *testing.T) {
 			bad := invoice
 			change(&bad)
@@ -176,10 +184,24 @@ func TestPaymentEvidence(t *testing.T) {
 	if _, err := page.Receipt(-1); err == nil {
 		t.Fatal("invalid index")
 	}
-	for name, change := range map[string]func(*Payment){"pending": func(p *Payment) { p.Status = "pending" }, "unfinalized": func(p *Payment) { p.FinalizedAt = nil }, "two tx": func(p *Payment) { p.Transactions = append(p.Transactions, p.Transactions[0]) }, "not confirmed": func(p *Payment) { p.Transactions[0].Status = "confirming" }, "missing id": func(p *Payment) { p.Transactions[0].ID = "" }, "missing amount": func(p *Payment) { p.Transactions[0].PayAmount = nil }, "disagree gross": func(p *Payment) { p.Transactions[0].PayAmount = ptr("9") }, "unknown kind": func(p *Payment) { p.Transactions[0].Type = "new" }, "missing chain": func(p *Payment) { p.Transactions[0].Type = "blockchain" }, "bad chain": func(p *Payment) {
-		p.Transactions[0].Type = "blockchain"
-		p.Transactions[0].Tx = &Blockchain{Network: "TON", TxHash: "hash", Status: "confirmed", Amount: "9", Currency: "USDT"}
-	}} {
+	for name, change := range map[string]func(*Payment){
+		"pending":        func(p *Payment) { p.Status = "pending" },
+		"unfinalized":    func(p *Payment) { p.FinalizedAt = nil },
+		"two tx":         func(p *Payment) { p.Transactions = append(p.Transactions, p.Transactions[0]) },
+		"not confirmed":  func(p *Payment) { p.Transactions[0].Status = "confirming" },
+		"missing id":     func(p *Payment) { p.Transactions[0].ID = "" },
+		"missing amount": func(p *Payment) { p.Transactions[0].PayAmount = nil },
+		"disagree gross": func(p *Payment) { p.Transactions[0].PayAmount = ptr("9") },
+		"unknown kind":   func(p *Payment) { p.Transactions[0].Type = "new" },
+		"internal with chain": func(p *Payment) {
+			p.Transactions[0].Tx = &Blockchain{Network: "TON", TxHash: "hash", Amount: "10", Currency: "USDT", Status: "confirmed"}
+		},
+		"missing chain": func(p *Payment) { p.Transactions[0].Type = "blockchain" },
+		"bad chain": func(p *Payment) {
+			p.Transactions[0].Type = "blockchain"
+			p.Transactions[0].Tx = &Blockchain{Network: "TON", TxHash: "hash", Status: "confirmed", Amount: "9", Currency: "USDT"}
+		},
+	} {
 		t.Run(name, func(t *testing.T) {
 			var row Payment
 			if err := json.Unmarshal([]byte(paymentJSON), &row); err != nil {
@@ -327,7 +349,7 @@ func TestHTTPFailures(t *testing.T) {
 }
 
 func TestMalformedProviderEvidence(t *testing.T) {
-	for _, body := range []string{`{"id":"merchant","ID":"other"}`, `{"id":"merchant","nested":[{"x":1,"X":2}]}`, `{"id":"merchant"}{}`, `[]`, `{"id":"merchant","nested":[`, `{}`} {
+	for _, body := range []string{`{"id":"merchant","ID":"other"}`, `{"id":"merchant","nested":[{"x":1,"X":2}]}`, `{"id":"merchant"}{}`, `[]`, `{"id":"merchant","nested":[`, `{}`, `{"id":"bad` + string([]byte{0xff}) + `"}`, `{"id":"merchant","nested":` + strings.Repeat("[", 65) + `0` + strings.Repeat("]", 65) + `}`} {
 		s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { respond(w, body) }))
 		c, err := newClient(t.Context(), Testnet, token, s.URL, s.Client().Transport)
 		s.Close()
